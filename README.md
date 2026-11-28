@@ -1,25 +1,32 @@
-# Cardz 交換名片 · v1.1.0
+# Cardz 電子名片交換 · v1.2.0
 
-One-page contact card exchange app, live at https://cardz.billionstudio.app
+Live: https://cardz.billionstudio.app · © 2026 Billion Studio · info@billionstudio.app
 
 QR modes:
-- **直接存聯絡人**: QR opens `/v/<id>`, a .vcf with photo, so a camera scan goes straight to "Add contact". Needs internet on the other phone.
-- **雙向交換**: QR opens `/#k=<id>`. The other person sees your card (with photo), saves it, then sends their own details back by WhatsApp, SMS or email.
-- **離線**: vCard embedded in the QR itself, works offline, no photo.
-
-## Cloudflare setup
-1. Pages project from this repo: Framework **None**, no build command, output directory `/`.
-2. Storage & Databases → **KV** → create a namespace (e.g. `cardz-cards`).
-3. Pages project → Settings → **Bindings** → Add → KV namespace, variable name **`CARDS`**, select the namespace (Production, and Preview if wanted).
-4. Redeploy (Deployments → latest → Retry deployment).
-
-Without the `CARDS` binding the site still works, but QR codes fall back to no-photo mode.
+- **直接儲存**: QR opens `/v/<id>` (.vcf with photo) → "Add contact". Needs internet on the other phone.
+- **雙向交換**: QR opens `/#k=<id>`; the other person sees the card, saves it, and sends their details back via WhatsApp / SMS / email (their details never touch our server).
+- **離線模式**: vCard embedded in the QR, works offline, no photo.
 
 ## Files
-- `index.html` – the whole front end (QR library inlined).
-- `functions/api/card.js` – `GET /api/card?id=` and `POST /api/card` (save/update; updates need the owner token kept in the owner's browser).
-- `functions/v/[id].js` – serves the card as a .vcf with photo.
+| Path | Purpose |
+|---|---|
+| `index.html`, `app.js`, `site.css`, `qr.min.js` | Front end (static) |
+| `privacy.html`, `terms.html` | Privacy policy and terms of use |
+| `stats.html` | Usage dashboard (needs `STATS_KEY`) |
+| `functions/api/card.js` | GET / POST / DELETE card (KV) |
+| `functions/api/event.js` | Anonymous client-side event counter |
+| `functions/api/stats.js` | Daily counters + total cards, protected by `STATS_KEY` |
+| `functions/v/[id].js` | Card as .vcf with photo |
+| `lib/stats.js` | Shared counter helper (one KV key per day, no personal data) |
+| `_headers` | Security headers, noindex for API and stats |
 
-Cards saved to the server can be read by anyone who has the link/QR. Photos are limited to ~90 KB JPEG, text fields to 300 characters.
+## Cloudflare Pages setup
+1. Pages project from this repo: Framework **None**, no build command, output directory `/`.
+2. KV namespace (e.g. `cardz-cards`) bound to the project as **`CARDS`** (Settings → Bindings).
+3. Secret **`STATS_KEY`** (Settings → Variables and Secrets → Add, type Secret) – any long random string; enter it on `/stats.html`.
+4. Web Analytics: project → Metrics → enable Web Analytics (cookieless page-view counts).
+5. Redeploy after changing bindings or secrets.
 
-QR generation: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 (MIT), inlined.
+Notes: KV free tier allows 1,000 writes/day; each saved card and each counted event is one write. Counter updates are best-effort (not atomic), which is fine for rough usage numbers.
+
+QR generation: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 (MIT).

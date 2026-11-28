@@ -1,3 +1,4 @@
+import { bump } from '../../lib/stats.js';
 // GET /v/<id> → the card as a .vcf (with photo), so a phone camera scan opens "Add contact".
 const vEsc = s => String(s).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
 
@@ -21,17 +22,19 @@ function vcard(d) {
   return L.join('\r\n') + '\r\n';
 }
 
-export async function onRequestGet({ params, env }) {
+export async function onRequestGet({ params, env, waitUntil }) {
   const id = String(params.id || '').replace(/\.vcf$/i, '');
   if (!env.CARDS || !/^[A-Za-z0-9]{8}$/.test(id)) return new Response('Not found', { status: 404 });
   const rec = await env.CARDS.get('card:' + id, 'json');
   if (!rec) return new Response('Not found', { status: 404 });
+  waitUntil(bump(env, 'vcf_open'));
   const file = (rec.card.name || 'contact').replace(/[\\/:*?"<>|\s]+/g, '_');
   return new Response(vcard(rec.card), {
     headers: {
       'content-type': 'text/vcard; charset=utf-8',
       'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(file)}.vcf`,
-      'cache-control': 'no-store'
+      'cache-control': 'no-store',
+      'x-robots-tag': 'noindex'
     }
   });
 }

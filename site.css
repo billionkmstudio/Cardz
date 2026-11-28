@@ -1,0 +1,76 @@
+/* VOICE: quick, confident, a tool you pull out mid-handshake
+   IDEA: a Hong Kong name card with a red chop seal, held up beside its QR
+   PICTURE: the card itself plus a big scannable QR, nothing else on first screen
+   COLOUR and TYPE: charcoal ground, paper-white card, vermilion chop; Outfit + Noto Sans TC
+   LAYOUT: one column, card then QR then two actions; edit form behind a tab */
+:root{color-scheme:light dark;--bg:light-dark(#ecebe7,#16181d);--ink:light-dark(#16181d,#f2f1ec);--mute:light-dark(#5d6068,#a3a6ad);--card:#fbfaf6;--cink:#16181d;--red:#d8432b;--line:light-dark(#d4d2cb,#2c2f37);--field:light-dark(#fff,#20232a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Outfit","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:460px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
+.brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
+.brand i{width:34px;height:34px;border-radius:9px;background:var(--red);display:grid;place-items:center;color:#fff;font:700 18px/1 "Outfit";font-style:normal;transform:rotate(-6deg)}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}
+.brand small{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:2px}
+.tabs{display:flex;background:var(--line);border-radius:999px;padding:3px}
+.tabs button{border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:8px 16px;min-height:40px;border-radius:999px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--field);font-weight:600;box-shadow:0 1px 3px #0002}
+.card{position:relative;background:var(--card);color:var(--cink);border-radius:18px;padding:20px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:16px;align-items:center;box-shadow:0 1px 0 #fff inset,0 18px 40px -18px #0008,0 2px 6px #0002;overflow:hidden}
+.card::after{content:"";position:absolute;inset:auto 0 0 0;height:6px;background:var(--red)}
+.ph{width:76px;height:76px;border-radius:50%;background:#e7e4dc center/cover;display:grid;place-items:center;font:700 28px "Outfit";color:#8b877d}
+.nm{font-size:24px;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+.ti{font-size:14px;color:#5d6068;margin-top:2px}
+.ct{grid-column:1/-1;display:grid;gap:4px;font-size:15px;border-top:1px dashed #cfcbc0;padding-top:12px}
+.ct span{display:flex;gap:10px;overflow-wrap:anywhere}.ct b{color:#9a958a;font-weight:500;width:3.2em;flex:none;font-size:13px;padding-top:2px}
+.seal{position:absolute;right:16px;top:16px;width:34px;height:34px;border:2px solid var(--red);color:var(--red);border-radius:6px;display:grid;place-items:center;font:700 13px/1 "Noto Sans TC";transform:rotate(-8deg);opacity:.85}
+.qrbox{margin:18px 0 0;background:#fff;border-radius:18px;padding:18px;display:grid;justify-items:center;gap:10px;color:#16181d}
+.qrbox svg{width:100%;max-width:300px;height:auto;display:block}
+.qrbox p{margin:0;font-size:15px;text-align:center}
+.qrbox small{color:#6b6e75;font-size:13px;text-align:center}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.btn{border:0;border-radius:14px;min-height:52px;font:600 16px "Outfit","Noto Sans TC";cursor:pointer;background:var(--red);color:#fff;padding:0 14px}
+.btn.alt{background:var(--field);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,.tabs button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #f0a090;outline-offset:2px}
+.msg{min-height:22px;margin:10px 2px 0;font-size:14px;color:var(--mute)}
+.sample{font-size:13px;color:var(--mute);margin:10px 2px 0}
+form{display:grid;gap:12px}
+label{display:grid;gap:5px;font-size:14px;color:var(--mute)}
+input,textarea{font:16px "Outfit","Noto Sans TC",sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:48px;width:100%}
+textarea{min-height:76px;resize:vertical}
+.phrow{display:flex;align-items:center;gap:14px}
+.phrow .ph{flex:none}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:380px){.two{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+.mode{margin:18px 0 0;display:grid;grid-template-columns:1.3fr 1fr .8fr}
+.mode button{font-size:14px;padding:8px 6px}
+.acts.one{grid-template-columns:1fr}
+h2{font-size:20px;line-height:1.2;margin:26px 0 12px}
+.sendrow{display:grid;gap:10px}
+.sendrow a{display:grid;place-items:center;text-decoration:none;text-align:center}
+.wa{background:#1f9d55!important}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);text-align:center}
+footer p{margin:4px 0}footer a{color:inherit}
+.btn:disabled{opacity:.6}
+.empty{padding:36px 10px;text-align:center;font-size:15px;color:#4a4d55;max-width:300px}
+details{margin-top:22px;font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px}
+details li{margin:4px 0}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .45s ease-out}@keyframes in{from{transform:translateY(10px) rotate(-1deg);opacity:0}}}
+.btn.danger{background:none;color:var(--red);border:1px solid var(--red);min-height:44px;font-size:15px}
+.consent{font-size:13px;color:var(--mute);margin:0;line-height:1.5}.consent a,.sample a{color:inherit}
+.cta{display:block;margin-top:28px;padding:16px;border-radius:14px;border:1px dashed var(--line);text-align:center;color:var(--ink);text-decoration:none;font-weight:600}
+/* legal + stats pages */
+.doc{max-width:720px}
+.doc h1{font-size:32px;margin:8px 0 6px}
+.doc h2{font-size:19px;margin:28px 0 8px}
+.doc p,.doc li{font-size:16px;line-height:1.7}
+.doc .meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+.doc a{color:var(--red)}
+.back{display:inline-block;margin:6px 0 10px;color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:14px}.kpi b{display:block;font-size:28px;line-height:1.1}.kpi span{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
