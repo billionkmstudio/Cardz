@@ -5,13 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#d8432b">
 <title>Cardz｜電子名片交換</title>
-<meta name="description" content="Cardz 是免費的電子名片工具：預先填寫電話、電郵及相片，交換聯絡時讓對方掃描 QR 碼即可儲存，亦可讓對方即時回傳其聯絡資料。">
-<meta property="og:title" content="Cardz｜電子名片交換">
-<meta property="og:description" content="掃描 QR 碼即可交換聯絡資料，毋須逐項手動輸入。">
+<meta name="description" content="Cardz：免費電子名片。預先填寫電話、電郵及相片，讓對方掃描 QR 碼即可儲存，亦可即時回傳其聯絡資料。Free digital business card – share your contact with a QR code.">
+<meta property="og:title" content="Cardz｜電子名片交換 · Digital business card">
+<meta property="og:description" content="掃描 QR 碼即可交換聯絡資料。Swap contact details with one QR scan.">
 <meta property="og:url" content="https://cardz.billionstudio.app/">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d8432b'/%3E%3Ctext x='32' y='45' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='%23fff'%3EC%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23d8432b'/%3E%3Ctext x='32' y='45' font-family='Arial' font-weight='700' font-size='38' text-anchor='middle' fill='%23fff'%3EC%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
@@ -19,96 +18,108 @@
 <body>
 <div class="wrap">
   <header>
-    <a class="brand" href="/"><i aria-hidden="true">C</i><div><h1>Cardz</h1><small>電子名片交換</small></div></a>
-    <div class="tabs" role="tablist" id="ownerTabs">
-      <button id="tShow" role="tab" aria-selected="true">展示</button>
-      <button id="tEdit" role="tab" aria-selected="false">編輯</button>
+    <a class="brand" href="/"><i aria-hidden="true">C</i><div><h1>Cardz</h1><small data-i18n="brandSub">電子名片交換</small></div></a>
+    <div class="hright">
+      <button class="lang" id="langBtn" type="button" lang="en">EN</button>
+      <div class="tabs" role="tablist" id="ownerTabs">
+        <button id="tShow" role="tab" aria-selected="true" data-i18n="tShow">展示</button>
+        <button id="tEdit" role="tab" aria-selected="false" data-i18n="tEdit">編輯</button>
+      </div>
     </div>
   </header>
 
   <section id="vShow">
     <div class="card" id="card"></div>
-    <div class="tabs mode" role="tablist" aria-label="QR 碼模式">
-      <button id="mDirect" role="tab" aria-selected="true">直接儲存</button>
-      <button id="mLink" role="tab" aria-selected="false">雙向交換</button>
-      <button id="mOff" role="tab" aria-selected="false">離線模式</button>
+    <div class="tabs mode" role="tablist" data-i18n-aria="modeAria">
+      <button id="mDirect" role="tab" aria-selected="true" data-i18n="mDirect">直接儲存</button>
+      <button id="mLink" role="tab" aria-selected="false" data-i18n="mLink">雙向交換</button>
+      <button id="mOff" role="tab" aria-selected="false" data-i18n="mOff">離線模式</button>
     </div>
     <div class="qrbox">
       <div id="qr"></div>
-      <p id="qrCap">請對方以手機相機掃描</p>
+      <p id="qrCap"></p>
       <small id="qrSub"></small>
     </div>
     <div class="acts">
-      <button class="btn" id="bShare">分享名片</button>
-      <button class="btn alt" id="bSave">下載 .vcf</button>
+      <button class="btn" id="bShare" data-i18n="bShare">分享名片</button>
+      <button class="btn alt" id="bSave" data-i18n="bSave">下載 .vcf</button>
     </div>
     <div class="msg" id="msg" role="status"></div>
-    <p class="sample" id="sampleNote">目前顯示的是示範資料，請點按「編輯」輸入你的資料。</p>
+    <p class="sample" id="sampleNote" data-i18n="sample"></p>
     <details>
-      <summary>三種模式有何分別？</summary>
+      <summary data-i18n="modesQ"></summary>
       <ul>
-        <li><b>直接儲存</b>：對方掃描後即可開啟你的聯絡人資料（包括相片）。對方手機須連接網絡。</li>
-        <li><b>雙向交換</b>：對方可查看並儲存你的電子名片，亦可一鍵將其聯絡資料傳送給你。</li>
-        <li><b>離線模式</b>：資料直接載於 QR 碼內，毋須網絡連接，但無法包含相片。</li>
-        <li>提示：交換時調高螢幕亮度，可提升掃描成功率。</li>
+        <li data-i18n-html="modesDirect"></li>
+        <li data-i18n-html="modesLink"></li>
+        <li data-i18n-html="modesOff"></li>
+        <li data-i18n="modesTip"></li>
       </ul>
     </details>
   </section>
 
   <section id="vEdit" hidden>
-    <form id="f">
+    <form id="f" novalidate>
       <div class="phrow">
         <div class="ph" id="phPrev"></div>
         <div style="display:grid;gap:8px">
-          <label class="btn alt file" style="display:grid;place-items:center;color:var(--ink)">選擇相片<input type="file" id="photo" accept="image/*"></label>
-          <button type="button" class="btn alt" id="rmPhoto" style="min-height:40px;font-size:14px">移除相片</button>
+          <label class="btn alt file" style="display:grid;place-items:center;color:var(--ink)"><span data-i18n="choosePhoto"></span><input type="file" id="photo" accept="image/*"></label>
+          <button type="button" class="btn alt" id="rmPhoto" style="min-height:40px;font-size:14px" data-i18n="rmPhoto"></button>
         </div>
       </div>
-      <label>姓名<input id="name" autocomplete="name" maxlength="100"></label>
+      <label><span data-i18n="lName"></span><input id="name" autocomplete="name" maxlength="100"></label>
       <div class="two">
-        <label>公司<input id="org" autocomplete="organization" maxlength="100"></label>
-        <label>職位<input id="title" autocomplete="organization-title" maxlength="100"></label>
+        <label><span data-i18n="lTitle"></span><input id="title" autocomplete="organization-title" maxlength="100"></label>
+        <label><span data-i18n="lOrg"></span><input id="org" autocomplete="organization" maxlength="100"></label>
       </div>
-      <label>電話<input id="tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="40"></label>
-      <label>電郵<input id="email" type="email" autocomplete="email" inputmode="email" maxlength="120"></label>
-      <label>網站<input id="url" type="url" inputmode="url" placeholder="https://" maxlength="200"></label>
-      <label>備註（例如 WhatsApp、WeChat ID）<textarea id="note" maxlength="300"></textarea></label>
-      <p class="consent">點按「儲存」即表示你同意本服務的<a href="/terms.html">《使用條款》</a>及<a href="/privacy.html">《私隱政策》</a>。為了讓對方掃描時讀取相片，你的名片資料（包括相片）將儲存於我們的伺服器；任何持有連結或 QR 碼的人士均可查閱。</p>
-      <button class="btn" type="submit" id="saveBtn">儲存</button>
-      <button class="btn danger" type="button" id="delBtn" hidden>刪除名片及所有資料</button>
+      <fieldset class="fs">
+        <legend data-i18n="lPhones"></legend>
+        <div class="phones" id="phones"></div>
+        <button type="button" class="addp" id="addPhone" data-i18n="addPhone"></button>
+      </fieldset>
+      <label><span data-i18n="lEmail"></span><input id="email" type="email" autocomplete="email" inputmode="email" maxlength="120"></label>
+      <label><span data-i18n="lUrl"></span><input id="url" type="url" inputmode="url" placeholder="https://" maxlength="200"></label>
+      <label><span data-i18n="lNote"></span><textarea id="note" maxlength="300"></textarea></label>
+      <fieldset class="fs">
+        <legend data-i18n="lTheme"></legend>
+        <div class="themes" id="themes"></div>
+      </fieldset>
+      <p class="consent" data-i18n-html="consent"></p>
+      <button class="btn" type="submit" id="saveBtn" data-i18n="save"></button>
+      <button class="btn danger" type="button" id="delBtn" hidden></button>
       <div class="msg" id="emsg" role="status"></div>
     </form>
   </section>
 
   <section id="vGuest" hidden>
     <div class="card" id="gcard"></div>
-    <div class="acts one"><button class="btn" id="gSave">儲存聯絡人</button></div>
+    <div class="acts one"><a class="btn" id="gSave" href="#" style="display:grid;place-items:center;text-decoration:none" data-i18n="gSave"></a></div>
     <div class="msg" id="gmsg" role="status"></div>
-    <h2 id="gH">留下你的聯絡資料</h2>
+    <h2 id="gH"></h2>
     <form id="gf">
-      <label>你的姓名<input id="g_name" autocomplete="name" maxlength="100"></label>
+      <label><span data-i18n="gName"></span><input id="g_name" autocomplete="name" maxlength="100"></label>
+      <label><span data-i18n="gTel"></span>
+        <span class="gtel"><select id="g_cc" aria-label="Country code"></select><input id="g_tel" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="20"></span>
+      </label>
+      <label><span data-i18n="gEmail"></span><input id="g_email" type="email" autocomplete="email" inputmode="email" maxlength="120"></label>
       <div class="two">
-        <label>電話<input id="g_tel" type="tel" autocomplete="tel" inputmode="tel" maxlength="40"></label>
-        <label>電郵<input id="g_email" type="email" autocomplete="email" inputmode="email" maxlength="120"></label>
+        <label><span data-i18n="gTitle"></span><input id="g_title" autocomplete="organization-title" maxlength="100"></label>
+        <label><span data-i18n="gOrg"></span><input id="g_org" autocomplete="organization" maxlength="100"></label>
       </div>
-      <div class="two">
-        <label>公司<input id="g_org" autocomplete="organization" maxlength="100"></label>
-        <label>職位<input id="g_title" autocomplete="organization-title" maxlength="100"></label>
-      </div>
-      <label>留言（選填）<textarea id="g_msg" placeholder="很高興認識你！" maxlength="300"></textarea></label>
+      <label><span data-i18n="gMsg"></span><textarea id="g_msg" maxlength="300" data-i18n-ph="gMsgPh"></textarea></label>
+      <label class="gsel" id="sendToWrap" hidden><span data-i18n="sendTo"></span><select id="sendTo"></select></label>
       <div class="sendrow" id="sendRow"></div>
-      <p class="sample">點按後將開啟你手機上的 WhatsApp、訊息或電郵應用程式，內容已預先填寫，確認後方會傳送。你填寫的資料不會經過或儲存於本網站的伺服器。</p>
+      <p class="sample" data-i18n="gNote"></p>
     </form>
-    <a class="cta" href="/" id="gCta">免費製作你自己的 Cardz 電子名片 →</a>
+    <a class="cta" href="/" id="gCta" data-i18n="cta"></a>
   </section>
 
   <footer>
-    <p>© 2026 <a href="https://billionstudio.co.uk/?utm_source=cardz&amp;utm_medium=tool&amp;utm_campaign=footer_link" target="_blank" rel="noopener">Billion Studio</a>. 版權所有。</p>
-    <p><a href="/privacy.html">私隱政策</a> · <a href="/terms.html">使用條款</a></p>
+    <p>© 2026 <a href="https://billionstudio.co.uk/?utm_source=cardz&amp;utm_medium=tool&amp;utm_campaign=footer_link" target="_blank" rel="noopener">Billion Studio</a>. <span data-i18n="rights"></span></p>
+    <p><a id="lnkPrivacy" href="/privacy.html" data-i18n="privacy"></a> · <a id="lnkTerms" href="/terms.html" data-i18n="terms"></a></p>
     <p>Cardz v<span id="ver"></span> · <a href="mailto:info@billionstudio.app">info@billionstudio.app</a></p>
   </footer>
 </div>
 <script src="/qr.min.js"></script>
-<script src="/app.js"></script>
+<script type="module" src="/app.js"></script>
 </body>
 </html>

@@ -3,11 +3,9 @@
 //   POST   /api/card {id?,token?,card} → create / update (update needs the owner token)
 //   DELETE /api/card {id,token}       → delete
 import { bump } from '../../lib/stats.js';
+import { clean } from '../../lib/card.js';
 
-const FIELDS = ['name', 'org', 'title', 'tel', 'email', 'url', 'note'];
 const ID_RE = /^[A-Za-z0-9]{8}$/;
-const PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
-const MAX_PHOTO = 120000;
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
@@ -19,13 +17,6 @@ function randomId(len) {
 async function sha256(s) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return Array.from(new Uint8Array(d), x => x.toString(16).padStart(2, '0')).join('');
-}
-function clean(card) {
-  const out = {};
-  for (const k of FIELDS) out[k] = String(card?.[k] ?? '').slice(0, 300);
-  const p = String(card?.photo ?? '');
-  out.photo = p && p.length <= MAX_PHOTO && PHOTO_RE.test(p) ? p : '';
-  return out;
 }
 async function readBody(request) {
   if ((+request.headers.get('content-length') || 0) > 200000) return null;
@@ -39,7 +30,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
   const rec = await env.CARDS.get('card:' + id, 'json');
   if (!rec) return json({ error: 'not_found' }, 404);
   waitUntil(bump(env, 'guest_view'));
-  return json({ id, card: rec.card });
+  return json({ id, card: clean(rec.card) });
 }
 
 export async function onRequestPost({ request, env, waitUntil }) {
@@ -47,7 +38,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const body = await readBody(request);
   if (!body) return json({ error: 'bad_request' }, 400);
   const card = clean(body.card);
-  if (!card.name && !card.tel && !card.email) return json({ error: 'empty' }, 400);
+  if (!card.name && !card.phones.length && !card.email) return json({ error: 'empty' }, 400);
 
   let id = body.id, token = body.token, created = false;
   if (id) {

@@ -1,218 +1,357 @@
 /* Cardz front end · © 2026 Billion Studio */
-{
-const VERSION='1.2.0';
-const KEY='xcard.v1',GKEY='xcard.guest.v1';
-const SAMPLE={name:'陳大文',org:'Billion Studio',title:'創辦人',tel:'07700 900123',email:'hello@example.com',url:'https://billionstudio.co.uk',note:'',photo:'',mode:'direct',sample:true};
-const FIELDS=['name','org','title','tel','email','url','note'];
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
-const HOSTED=/^https?:$/.test(location.protocol)&&!!location.hostname&&!/claude|anthropic|usercontent/.test(location.hostname);
-const api=(p,o)=>fetch(p,o).then(r=>r.ok?r.json():Promise.reject(r.status));
-function track(e){if(!HOSTED)return;try{const b=JSON.stringify({e});navigator.sendBeacon?navigator.sendBeacon('/api/event',new Blob([b],{type:'application/json'})):fetch('/api/event',{method:'POST',body:b,keepalive:true,headers:{'content-type':'application/json'}})}catch(x){}}
+import { T, COUNTRIES } from '/i18n.js';
+import { clean, vcard, e164, legacyPhone, THEMES, PHONE_TYPES } from '/lib/card.js';
 
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.name!==undefined)return {...SAMPLE,...d}}catch(e){}return {...SAMPLE}}
-function store(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){return false}}
-
-/* ---- legacy link format (#c=…, cards without server copy) ---- */
-function b64uEnc(str){const b=new TextEncoder().encode(str);let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-function b64uDec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');const bin=atob(s);return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}
-const packCard=d=>FIELDS.map(k=>(d[k]||'').replace(/\u001f/g,'')).join('\u001f');
-function unpackCard(s){const a=s.split('\u001f'),o={};FIELDS.forEach((k,i)=>o[k]=(a[i]||'').slice(0,300));return o}
-function guestFromHash(){const m=location.hash.match(/^#c=([\w-]+)$/);if(!m)return null;try{const g=unpackCard(b64uDec(m[1]));g.cid='';return g.name||g.tel||g.email?g:null}catch(e){return null}}
-
-/* ---- vCard ---- */
-const vEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1');
-function vcard(d,withPhoto){
-  const L=['BEGIN:VCARD','VERSION:3.0'],n=(d.name||'').trim();
-  L.push('N:'+vEsc(n)+';;;;','FN:'+vEsc(n));
-  if(d.org)L.push('ORG:'+vEsc(d.org));
-  if(d.title)L.push('TITLE:'+vEsc(d.title));
-  if(d.tel)L.push('TEL;TYPE=CELL:'+d.tel.replace(/[^\d+]/g,''));
-  if(d.email)L.push('EMAIL;TYPE=INTERNET:'+d.email.trim());
-  if(safeUrl(d.url))L.push('URL:'+d.url.trim());
-  if(d.note)L.push('NOTE:'+vEsc(d.note));
-  if(withPhoto&&d.photo){
-    const line='PHOTO;ENCODING=b;TYPE=JPEG:'+(d.photo.split(',')[1]||'');let out=line.slice(0,75);
-    for(let i=75;i<line.length;i+=74)out+='\r\n '+line.slice(i,i+74);
-    L.push(out);
-  }
-  L.push('END:VCARD');return L.join('\r\n')+'\r\n';
+const VERSION = '1.3.0';
+const KEY = 'xcard.v1', GKEY = 'xcard.guest.v1', LKEY = 'cardz.lang';
+const TEXT = ['name', 'org', 'title', 'email', 'url', 'note'];
+const SAMPLES = {
+  zh: { name: '陳大文', title: '創辦人', org: 'Billion Studio', email: 'hello@example.com', url: 'https://billionstudio.co.uk', note: '',
+        phones: [{ cc: '+44', num: '7700 900123', type: 'mobile' }, { cc: '+852', num: '9123 4567', type: 'work' }] },
+  en: { name: 'Alex Chan', title: 'Founder', org: 'Billion Studio', email: 'hello@example.com', url: 'https://billionstudio.co.uk', note: '',
+        phones: [{ cc: '+44', num: '7700 900123', type: 'mobile' }, { cc: '+852', num: '9123 4567', type: 'work' }] }
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const HOSTED = /^https?:$/.test(location.protocol) && !!location.hostname && !/claude|anthropic|usercontent/.test(location.hostname);
+const api = (p, o) => fetch(p, o).then(r => r.ok ? r.json() : Promise.reject(r.status));
+function track(e) {
+  if (!HOSTED) return;
+  try { navigator.sendBeacon('/api/event', new Blob([JSON.stringify({ e })], { type: 'application/json' })); } catch (x) { }
 }
 
-/* ---- QR ---- */
-function qrSvg(text){
-  qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];
+/* ---------- language ---------- */
+let lang = '';
+try { lang = localStorage.getItem(LKEY) || ''; } catch (e) { }
+if (!T[lang]) lang = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
+const t = (k, v = {}) => String(T[lang][k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const colon = () => lang === 'zh' ? '：' : ': ';
+const ccName = cc => { const c = COUNTRIES.find(x => x[0] === cc); return c ? (lang === 'zh' ? c[1] : c[2]) : ''; };
+const ccOptions = sel => COUNTRIES.map(c => `<option value="${c[0]}"${c[0] === sel ? ' selected' : ''}>${c[0]} ${esc(lang === 'zh' ? c[1] : c[2])}</option>`).join('');
+const fmtPhone = p => `${p.cc} ${p.num}`;
+const nationalNum = (cc, num) => { num = String(num || '').replace(/[^\d\s-]/g, '').trim(); return cc === '+39' ? num : num.replace(/^0+/, ''); };
+
+/* ---------- storage ---------- */
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && !d.sample && (d.name || d.tel || d.phones)) {
+      if (!Array.isArray(d.phones)) { d.phones = legacyPhone(d.tel); delete d.tel; }
+      if (!THEMES.includes(d.theme)) d.theme = 'vermilion';
+      return d;
+    }
+    if (d && d.mode) return { sample: true, mode: d.mode, theme: 'vermilion' };
+  } catch (e) { }
+  return { sample: true, mode: 'direct', theme: 'vermilion' };
+}
+let data = load();
+function store() { try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch (e) { return false; } }
+const view = () => data.sample ? { ...SAMPLES[lang], theme: data.theme || 'vermilion', photo: '' } : data;
+const cardOf = d => clean({ ...d });
+
+/* ---------- card rendering ---------- */
+const ICON = {
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  note: '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/>'
+};
+const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const PATTERN = (() => { let c = ''; for (let r = 26; r < 340; r += 13) c += `<circle cx="240" cy="0" r="${r}"/>`; return `<svg class="pat" viewBox="0 0 240 150" preserveAspectRatio="xMaxYMin slice" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">${c}</svg>`; })();
+const PHOTO_OK = p => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p || '');
+function initials(d) { const n = (d.name || '?').trim() || '?'; return esc(/^[\x00-\x7F]/.test(n) ? n.slice(0, 1).toUpperCase() : n.slice(0, 1)); }
+function phStyle(el, d) {
+  if (PHOTO_OK(d.photo)) { el.style.backgroundImage = `url("${d.photo}")`; el.textContent = ''; }
+  else { el.style.backgroundImage = ''; el.innerHTML = initials(d); }
+}
+function paintCard(el, d) {
+  const phones = d.phones || [];
+  const multiCc = new Set(phones.map(p => p.cc)).size > 1;
+  const rows = [
+    ...phones.map(p => [icon('phone'), fmtPhone(p), t('pt_' + p.type) + (multiCc && ccName(p.cc) ? ' · ' + ccName(p.cc) : '')]),
+    d.email && [icon('mail'), d.email, ''],
+    d.url && [icon('web'), d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''), ''],
+    d.note && [icon('note'), d.note, '']
+  ].filter(Boolean);
+  el.className = 'card t-' + (THEMES.includes(d.theme) ? d.theme : 'vermilion');
+  el.innerHTML = `${PATTERN}<div class="hd"><div class="ph"></div><div class="who"><div class="nm">${esc(d.name || t('noName'))}</div>
+    ${d.title ? `<div class="ti">${esc(d.title)}</div>` : ''}${d.org ? `<div class="org">${esc(d.org)}</div>` : ''}</div></div>
+    ${rows.length ? `<div class="ct">${rows.map(r => `<div class="row">${r[0]}<span class="v">${esc(r[1])}</span><small>${esc(r[2])}</small></div>`).join('')}</div>` : ''}
+    <div class="seal" aria-hidden="true">${esc(t('seal'))}</div>`;
+  phStyle(el.querySelector('.ph'), d);
+}
+
+/* ---------- QR ---------- */
+function qrSvg(text) {
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
   let q;
-  for(const lvl of ['M','L']){try{q=qrcode(0,lvl);q.addData(text,'Byte');q.make();break}catch(e){q=null}}
-  if(!q)return '<p class="empty">資料過長，無法生成 QR 碼，請縮短備註。</p>';
-  const n=q.getModuleCount(),m=2;let p='';
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+=`M${c+m} ${r+m}h1v1h-1z`;
-  return `<svg viewBox="0 0 ${n+m*2} ${n+m*2}" shape-rendering="crispEdges" role="img" aria-label="QR 碼"><rect width="100%" height="100%" fill="#fff"/><path d="${p}" fill="#16181d"/></svg>`;
+  for (const lvl of ['M', 'L']) { try { q = qrcode(0, lvl); q.addData(text, 'Byte'); q.make(); break; } catch (e) { q = null; } }
+  if (!q) return `<p class="empty">${esc(t('tooLong'))}</p>`;
+  const n = q.getModuleCount(), m = 2; let p = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += `M${c + m} ${r + m}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + m * 2} ${n + m * 2}" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="100%" height="100%" fill="#fff"/><path d="${p}" fill="#16181d"/></svg>`;
 }
 
-/* ---- card ---- */
-function initials(d){const n=(d.name||'?').trim();return esc(/^[\x00-\x7F]/.test(n)?n.slice(0,1).toUpperCase():n.slice(0,1))}
-function phStyle(el,d){if(d.photo&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.photo)){el.style.backgroundImage=`url("${d.photo}")`;el.textContent=''}else{el.style.backgroundImage='';el.innerHTML=initials(d)}}
-function paintCard(el,d){
-  const rows=[['電話',d.tel],['電郵',d.email],['網站',(d.url||'').replace(/^https?:\/\//,'')],['備註',d.note]].filter(r=>r[1]);
-  const sub=[d.title,d.org].filter(Boolean).map(esc).join(' · ');
-  el.innerHTML=`<div class="ph"></div><div><div class="nm">${esc(d.name||'未填寫姓名')}</div><div class="ti">${sub}</div></div>
-   ${rows.length?`<div class="ct">${rows.map(r=>`<span><b>${r[0]}</b>${esc(r[1])}</span>`).join('')}</div>`:''}<div class="seal" aria-hidden="true">名片</div>`;
-  phStyle(el.querySelector('.ph'),d);
+/* ---------- link fallback (#c=…) when the server copy is unavailable ---------- */
+function b64uEnc(str) { const b = new TextEncoder().encode(str); let s = ''; b.forEach(x => s += String.fromCharCode(x)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function b64uDec(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(s); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))); }
+function guestFromHash() {
+  const m = location.hash.match(/^#c=([\w-]+)$/); if (!m) return null;
+  try {
+    const raw = b64uDec(m[1]); let o;
+    if (raw.startsWith('{')) o = JSON.parse(raw);
+    else { const a = raw.split('\u001f'); o = { name: a[0], org: a[1], title: a[2], tel: a[3], email: a[4], url: a[5], note: a[6] }; }
+    const c = clean(o); c.photo = ''; c.cid = '';
+    return c.name || c.phones.length || c.email ? c : null;
+  } catch (e) { return null; }
 }
 
-/* ---- save / share ---- */
-const fname=d=>((d.name||'contact').replace(/[\\/:*?"<>|\s]+/g,'_'))+'.vcf';
-function saveV(d,msg){
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([vcard(d,true)],{type:'text/vcard'}));a.download=fname(d);document.body.appendChild(a);a.click();a.remove();msg.textContent='已下載，開啟檔案即可加入聯絡人。';track('download')}
-  catch(e){msg.textContent='此瀏覽器不支援下載。'}
+/* ---------- save / share files ---------- */
+const fname = d => ((d.name || 'contact').replace(/[\\/:*?"<>|\s]+/g, '_')) + '.vcf';
+function saveV(d, msg) {
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([vcard(cardOf(d), true)], { type: 'text/vcard' }));
+    a.download = fname(d); document.body.appendChild(a); a.click(); a.remove(); msg.textContent = t('downloaded'); track('download');
+  } catch (e) { msg.textContent = t('noDownload'); }
 }
 
 /* ================= owner ================= */
-let data=load();
-const vcfLink=()=>HOSTED&&data.cid?location.origin+'/v/'+data.cid:'';
-const shareLink=()=>!HOSTED?'':data.cid?location.origin+'/#k='+data.cid:location.origin+'/#c='+b64uEnc(packCard(data));
-
-async function publish(){
-  if(!HOSTED)return 'local';
-  const card={};FIELDS.forEach(k=>card[k]=data[k]||'');card.photo=data.photo||'';
-  try{
-    const r=await api('/api/card',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:data.cid||undefined,token:data.ctok||undefined,card})});
-    data.cid=r.id;data.ctok=r.token;store();return 'ok';
-  }catch(e){if(e===403&&data.cid){data.cid='';data.ctok='';return publish()}return 'fail'}
+const vcfLink = () => HOSTED && data.cid ? location.origin + '/v/' + data.cid : '';
+const shareLink = () => {
+  if (!HOSTED) return '';
+  if (data.cid) return location.origin + '/#k=' + data.cid;
+  const c = cardOf(data); delete c.photo;
+  return location.origin + '/#c=' + b64uEnc(JSON.stringify(c));
+};
+async function publish() {
+  if (!HOSTED || data.sample) return 'local';
+  try {
+    const r = await api('/api/card', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: data.cid || undefined, token: data.ctok || undefined, card: cardOf(data) }) });
+    data.cid = r.id; data.ctok = r.token; store(); return 'ok';
+  } catch (e) { if (e === 403 && data.cid) { data.cid = ''; data.ctok = ''; return publish(); } return 'fail'; }
 }
 
-function renderOwner(){
-  paintCard($('card'),data);
-  const mode=data.mode||'direct';
-  [['mDirect','direct'],['mLink','link'],['mOff','offline']].forEach(([id,m])=>$(id).setAttribute('aria-selected',mode===m));
-  let qr,cap='請對方以手機相機掃描',sub;
-  if(mode==='link'){
-    const u=shareLink();
-    qr=u?qrSvg(u):'<p class="empty">雙向交換須於已發佈的網站上使用。</p>';
-    cap=u?'對方掃描後將開啟你的電子名片':'';
-    sub=u?'對方可儲存你的聯絡人，並一鍵將其聯絡資料傳送給你。':'';
-  }else if(mode==='direct'&&vcfLink()){
-    qr=qrSvg(vcfLink());
-    sub='對方將看到你的聯絡人資料（包括相片），點按「建立新聯絡人」即可儲存。對方手機須連接網絡。';
-  }else{
-    qr=qrSvg(vcard(data,false));
-    sub=mode==='offline'?'離線模式毋須網絡連接，但不包含相片。'
-      :HOSTED&&!data.sample?'名片尚未同步至伺服器，暫時未能附上相片。請於「編輯」頁重新儲存。'
-      :'iPhone 及 Android 相機均會顯示「加入聯絡人」（此模式不包含相片）。';
+function renderOwner() {
+  paintCard($('card'), view());
+  const mode = data.mode || 'direct';
+  [['mDirect', 'direct'], ['mLink', 'link'], ['mOff', 'offline']].forEach(([id, m]) => $(id).setAttribute('aria-selected', mode === m));
+  let qr, cap = t('qrCap'), sub;
+  if (mode === 'link') {
+    const u = data.sample ? '' : shareLink();
+    qr = qrSvg(u || vcard(cardOf(view()), false));
+    if (u) { cap = t('capLink'); sub = t('subLink'); } else sub = HOSTED ? t('subPlain') : t('linkNA');
+  } else if (mode === 'direct' && vcfLink()) {
+    qr = qrSvg(vcfLink()); sub = t('subDirect');
+  } else {
+    qr = qrSvg(vcard(cardOf(view()), false));
+    sub = mode === 'offline' ? t('subOffline') : HOSTED && !data.sample ? t('subUnsynced') : t('subPlain');
   }
-  $('qr').innerHTML=qr;$('qrCap').textContent=cap;$('qrSub').textContent=sub;
-  $('sampleNote').hidden=!data.sample;
+  $('qr').innerHTML = qr; $('qrCap').textContent = cap; $('qrSub').textContent = sub;
+  $('sampleNote').hidden = !data.sample;
 }
-function fillForm(){for(const k of FIELDS)$(k).value=data.sample?'':(data[k]||'');phStyle($('phPrev'),data.sample?{name:''}:data);$('delBtn').hidden=data.sample;armDel(false);$('emsg').textContent=''}
-function tab(edit){$('vShow').hidden=edit;$('vEdit').hidden=!edit;$('tShow').setAttribute('aria-selected',!edit);$('tEdit').setAttribute('aria-selected',edit);if(edit)fillForm();else renderOwner();$('msg').textContent=''}
 
-let delArmed=false;
-function armDel(on){delArmed=on;$('delBtn').textContent=on?'再次點按以確認刪除':'刪除名片及所有資料'}
+/* editor state */
+let draft = null;
+function startDraft() {
+  const d = data.sample ? { phones: [], theme: data.theme || 'vermilion', photo: '' } : data;
+  draft = { photo: d.photo || '', theme: d.theme || 'vermilion', phones: (d.phones || []).map(p => ({ ...p })) };
+  if (!draft.phones.length) draft.phones.push({ cc: lang === 'zh' ? '+852' : '+44', num: '', type: 'mobile' });
+  for (const k of TEXT) $(k).value = data.sample ? '' : (data[k] || '');
+}
+function renderPhones() {
+  $('phones').innerHTML = draft.phones.map((p, i) => `<div class="prow" data-i="${i}">
+      <select data-f="cc" aria-label="${esc(t('lPhones'))}">${ccOptions(p.cc)}</select>
+      <input data-f="num" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" value="${esc(p.num)}" aria-label="${esc(t('lPhones'))} ${i + 1}">
+      <select data-f="type" aria-label="${esc(t('lPhones'))}">${PHONE_TYPES.map(x => `<option value="${x}"${x === p.type ? ' selected' : ''}>${esc(t('pt_' + x))}</option>`).join('')}</select>
+      <button type="button" class="x" data-rm="${i}" aria-label="${esc(t('rmPhone'))}">×</button></div>`).join('');
+  $('addPhone').hidden = draft.phones.length >= 3;
+}
+function renderThemes() {
+  $('themes').innerHTML = THEMES.map(th => `<button type="button" data-th="${th}" aria-pressed="${draft.theme === th}"><i class="sw-${th}"></i>${esc(t('th_' + th))}</button>`).join('');
+}
+function renderEditor() { renderPhones(); renderThemes(); phStyle($('phPrev'), { name: $('name').value, photo: draft.photo }); }
 
-function initOwner(){
-  $('tShow').onclick=()=>tab(false);$('tEdit').onclick=()=>tab(true);
-  const setMode=m=>()=>{data.mode=m;store();renderOwner()};
-  $('mDirect').onclick=setMode('direct');$('mLink').onclick=setMode('link');$('mOff').onclick=setMode('offline');
-  $('photo').onchange=e=>{
-    const f=e.target.files[0];if(!f)return;
-    const img=new Image();img.onload=()=>{
-      const S=320,c=document.createElement('canvas');c.width=c.height=S;const s=Math.min(img.width,img.height);
-      c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,S,S);
-      data.photo=c.toDataURL('image/jpeg',.82);phStyle($('phPrev'),data);URL.revokeObjectURL(img.src);
-    };img.onerror=()=>{$('emsg').textContent='無法讀取此相片，請選擇其他檔案。'};img.src=URL.createObjectURL(f);
+let delArmed = false;
+function armDel(on) { delArmed = on; $('delBtn').textContent = t(on ? 'delConfirm' : 'del'); }
+function tab(edit) {
+  $('vShow').hidden = edit; $('vEdit').hidden = !edit;
+  $('tShow').setAttribute('aria-selected', !edit); $('tEdit').setAttribute('aria-selected', edit);
+  if (edit) { startDraft(); renderEditor(); $('delBtn').hidden = !!data.sample; armDel(false); $('emsg').textContent = ''; }
+  else renderOwner();
+  $('msg').textContent = '';
+}
+
+function initOwner() {
+  $('tShow').onclick = () => tab(false); $('tEdit').onclick = () => tab(true);
+  const setMode = m => () => { data.mode = m; store(); renderOwner(); };
+  $('mDirect').onclick = setMode('direct'); $('mLink').onclick = setMode('link'); $('mOff').onclick = setMode('offline');
+
+  const syncPhone = e => {
+    const row = e.target.closest('.prow'); if (!row || !e.target.dataset.f) return;
+    draft.phones[+row.dataset.i][e.target.dataset.f] = e.target.value;
   };
-  $('rmPhoto').onclick=()=>{data.photo='';phStyle($('phPrev'),data)};
-  $('f').onsubmit=async e=>{
+  $('phones').addEventListener('input', syncPhone);
+  $('phones').addEventListener('change', syncPhone);
+  $('phones').addEventListener('click', e => {
+    const b = e.target.closest('[data-rm]'); if (!b) return;
+    draft.phones.splice(+b.dataset.rm, 1);
+    if (!draft.phones.length) draft.phones.push({ cc: '+44', num: '', type: 'mobile' });
+    renderPhones();
+  });
+  $('addPhone').onclick = () => {
+    if (draft.phones.length >= 3) return;
+    draft.phones.push({ cc: draft.phones[draft.phones.length - 1]?.cc || '+44', num: '', type: 'mobile' });
+    renderPhones(); $('phones').querySelector('.prow:last-child input').focus();
+  };
+  $('themes').onclick = e => { const b = e.target.closest('[data-th]'); if (!b) return; draft.theme = b.dataset.th; renderThemes(); };
+  $('name').oninput = () => { if (!draft.photo) phStyle($('phPrev'), { name: $('name').value }); };
+
+  $('photo').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const S = 320, c = document.createElement('canvas'); c.width = c.height = S; const s = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, S, S);
+      draft.photo = c.toDataURL('image/jpeg', .82); phStyle($('phPrev'), draft); URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => { $('emsg').textContent = t('photoErr'); };
+    img.src = URL.createObjectURL(f);
+  };
+  $('rmPhoto').onclick = () => { draft.photo = ''; phStyle($('phPrev'), { name: $('name').value }); };
+
+  $('f').onsubmit = async e => {
     e.preventDefault();
-    const v={};FIELDS.forEach(k=>v[k]=$(k).value.trim());
-    if(!v.name||!(v.tel||v.email)){$('emsg').textContent='請至少填寫姓名，以及電話或電郵。';return}
-    Object.assign(data,v);data.sample=false;
-    const ok=store(),btn=$('saveBtn');btn.disabled=true;btn.textContent='儲存中…';
-    const r=await publish();btn.disabled=false;btn.textContent='儲存';
+    const v = {}; TEXT.forEach(k => v[k] = $(k).value.trim());
+    v.phones = draft.phones.map(p => ({ cc: p.cc, num: nationalNum(p.cc, p.num), type: p.type })).filter(p => p.num.replace(/\D/g, '').length >= 4);
+    if (!v.name || !(v.phones.length || v.email)) { $('emsg').textContent = t('needName'); return; }
+    data = { ...(data.sample ? {} : data), ...v, theme: draft.theme, photo: draft.photo, mode: data.mode || 'direct', sample: false };
+    delete data.tel;
+    const ok = store(), btn = $('saveBtn'); btn.disabled = true; btn.textContent = t('saving');
+    const r = await publish(); btn.disabled = false; btn.textContent = t('save');
     tab(false);
-    $('msg').textContent=!ok?'此瀏覽器不允許儲存資料，關閉頁面後資料將會遺失。'
-      :r==='ok'?'已儲存，並已同步至伺服器。'
-      :r==='fail'?'已儲存於本機，但未能同步至伺服器，QR 碼暫時不包含相片。請稍後再試。':'已儲存。';
+    $('msg').textContent = !ok ? t('cantStore') : r === 'ok' ? t('saved') : r === 'fail' ? t('syncFail') : t('savedLocal');
   };
-  $('delBtn').onclick=async()=>{
-    if(!delArmed){armDel(true);return}
-    const btn=$('delBtn');btn.disabled=true;
-    if(data.cid&&HOSTED){
-      try{await api('/api/card',{method:'DELETE',headers:{'content-type':'application/json'},body:JSON.stringify({id:data.cid,token:data.ctok})})}
-      catch(e){if(e!==404){btn.disabled=false;armDel(false);$('emsg').textContent='未能刪除伺服器上的名片，請稍後再試，或電郵 info@billionstudio.app 要求刪除。';return}}
+  $('delBtn').onclick = async () => {
+    if (!delArmed) { armDel(true); return; }
+    const btn = $('delBtn'); btn.disabled = true;
+    if (data.cid && HOSTED) {
+      try { await api('/api/card', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: data.cid, token: data.ctok }) }); }
+      catch (e) { if (e !== 404) { btn.disabled = false; armDel(false); $('emsg').textContent = t('delFail'); return; } }
     }
-    try{localStorage.removeItem(KEY)}catch(e){}
-    data={...SAMPLE};btn.disabled=false;tab(false);
-    $('msg').textContent='你的名片及所有相關資料已刪除。';
+    try { localStorage.removeItem(KEY); } catch (e) { }
+    data = { sample: true, mode: 'direct', theme: 'vermilion' }; btn.disabled = false; tab(false);
+    $('msg').textContent = t('deleted');
   };
-  $('bSave').onclick=()=>saveV(data,$('msg'));
-  $('bShare').onclick=async()=>{
-    const msg=$('msg');
-    try{
-      const file=new File([vcard(data,true)],fname(data),{type:'text/vcard'});
-      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:data.name});msg.textContent='已分享。';track('share');return}
-    }catch(e){if(e&&e.name==='AbortError'){msg.textContent='';return}}
-    msg.textContent='此瀏覽器不支援直接分享，已改為下載 .vcf 檔案。';saveV(data,msg);
+  $('bSave').onclick = () => saveV(view(), $('msg'));
+  $('bShare').onclick = async () => {
+    const msg = $('msg'), d = view();
+    try {
+      const file = new File([vcard(cardOf(d), true)], fname(d), { type: 'text/vcard' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: d.name }); msg.textContent = t('shared'); track('share'); return; }
+    } catch (e) { if (e && e.name === 'AbortError') { msg.textContent = ''; return; } }
+    msg.textContent = t('noShare'); saveV(d, msg);
   };
   renderOwner();
-  if(HOSTED&&!data.sample&&!data.cid)publish().then(r=>{if(r==='ok')renderOwner()});
+  if (HOSTED && !data.sample && !data.cid) publish().then(r => { if (r === 'ok') renderOwner(); });
 }
 
 /* ================= guest ================= */
-const GF=['name','tel','email','org','title','msg'];
-function intlNum(t){t=(t||'').trim();const d=t.replace(/\D/g,'');if(!d)return '';if(t.startsWith('+'))return d;if(d.startsWith('00'))return d.slice(2);if(d.startsWith('0'))return '44'+d.slice(1);return d}
-let guestBound=false;
-function initGuest(host){
-  $('ownerTabs').hidden=true;$('vShow').hidden=true;$('vEdit').hidden=true;$('vGuest').hidden=false;
-  if(host.name)document.title=host.name+'｜Cardz 電子名片';
-  paintCard($('gcard'),host);
-  const nm=host.name||'對方';
-  $('gH').textContent='留下你的聯絡資料給 '+nm;
-  const old=$('gSave');
-  if(host.cid){const a=document.createElement('a');a.className='btn';a.id='gSave';a.href='/v/'+host.cid;a.textContent='儲存聯絡人';a.style.cssText='display:grid;place-items:center;text-decoration:none';old.replaceWith(a)}
-  else old.onclick=()=>saveV(host,$('gmsg'));
-  if(!guestBound){
-    guestBound=true;
-    let g={};try{g=JSON.parse(localStorage.getItem(GKEY))||{}}catch(e){}
-    GF.forEach(k=>{if(g[k]&&k!=='msg')$('g_'+k).value=g[k]});
-    $('gf').onsubmit=e=>e.preventDefault();
-    $('gCta').onclick=()=>track('guest_cta');
+let host = null, guestBound = false;
+function guestMessage(v) {
+  const L = [t('mHello', { h: host.name || '' }), t('mIam', { n: v.name })];
+  if (v.msg) L.push(v.msg);
+  L.push('');
+  if (v.tel) L.push(t('mPhone') + colon() + v.tel);
+  if (v.email) L.push(t('mEmail') + colon() + v.email);
+  if (v.title || v.org) L.push(t('mCompany') + colon() + [v.title, v.org].filter(Boolean).join(t('mSep')));
+  L.push('', t('mVia'));
+  return L.join('\n');
+}
+function buildGuest() {
+  if (!host) return;
+  const v = { name: $('g_name').value.trim(), email: $('g_email').value.trim(), org: $('g_org').value.trim(), title: $('g_title').value.trim(), msg: $('g_msg').value.trim() };
+  const cc = $('g_cc').value, num = nationalNum(cc, $('g_tel').value);
+  v.tel = num.replace(/\D/g, '').length >= 4 ? `${cc} ${num}` : '';
+  try { localStorage.setItem(GKEY, JSON.stringify({ name: v.name, email: v.email, org: v.org, title: v.title, cc, tel: $('g_tel').value })); } catch (e) { }
+  const phones = host.phones || [];
+  $('sendToWrap').hidden = phones.length < 2;
+  const sel = $('sendTo'), prev = sel.value;
+  sel.innerHTML = phones.map((p, i) => `<option value="${i}">${esc(fmtPhone(p))} · ${esc(t('pt_' + p.type))}</option>`).join('');
+  if (prev && +prev < phones.length) sel.value = prev;
+  const to = phones[+sel.value || 0];
+  const body = encodeURIComponent(guestMessage(v));
+  const subj = encodeURIComponent(t('mSubject', { n: v.name }));
+  const btns = [];
+  if (to) {
+    btns.push(`<a class="btn wa" data-c="wa" href="https://wa.me/${e164(to).slice(1)}?text=${body}" target="_blank" rel="noopener">${esc(t('sendWa'))}</a>`);
+    btns.push(`<a class="btn alt" data-c="sms" href="sms:${e164(to)}?&body=${body}">${esc(t('sendSms'))}</a>`);
   }
-  const build=()=>{
-    const v={};GF.forEach(k=>v[k]=$('g_'+k).value.trim());
-    try{const keep={...v};delete keep.msg;localStorage.setItem(GKEY,JSON.stringify(keep))}catch(e){}
-    const lines=[`${host.name||''} 你好：`,`我是 ${v.name||''}。`];
-    if(v.msg)lines.push(v.msg);
-    lines.push('');
-    if(v.tel)lines.push('電話：'+v.tel);
-    if(v.email)lines.push('電郵：'+v.email);
-    if(v.title||v.org)lines.push('公司：'+[v.title,v.org].filter(Boolean).join('，'));
-    lines.push('','（經 Cardz 電子名片傳送）');
-    const enc=encodeURIComponent(lines.join('\n'));
-    const wa=intlNum(host.tel),sms=(host.tel||'').replace(/[^\d+]/g,'');
-    const subj=encodeURIComponent('聯絡資料 – '+(v.name||''));
-    const btns=[];
-    if(wa)btns.push(`<a class="btn wa" data-c="wa" href="https://wa.me/${wa}?text=${enc}" target="_blank" rel="noopener">以 WhatsApp 傳送</a>`);
-    if(sms)btns.push(`<a class="btn alt" data-c="sms" href="sms:${esc(sms)}?&body=${enc}">以短訊傳送</a>`);
-    if(host.email)btns.push(`<a class="btn alt" data-c="email" href="mailto:${esc(host.email.trim())}?subject=${subj}&body=${enc}">以電郵傳送</a>`);
-    $('sendRow').innerHTML=btns.join('')||'<p class="sample">對方的名片未提供電話或電郵。</p>';
-    const ok=!!v.name&&!!(v.tel||v.email);
-    $('sendRow').querySelectorAll('a').forEach(a=>{a.setAttribute('aria-disabled',!ok);a.style.opacity=ok?1:.45;
-      a.onclick=e=>{if(!ok){e.preventDefault();$('gmsg').textContent='請先填寫姓名，以及電話或電郵。';return}track('guest_send_'+a.dataset.c)}});
-  };
-  $('gf').oninput=build;build();
+  if (host.email) btns.push(`<a class="btn alt" data-c="email" href="mailto:${esc(host.email.trim())}?subject=${subj}&body=${body}">${esc(t('sendEmail'))}</a>`);
+  $('sendRow').innerHTML = btns.join('') || `<p class="sample">${esc(t('gNoContact'))}</p>`;
+  const ok = !!v.name && !!(v.tel || v.email);
+  $('sendRow').querySelectorAll('a').forEach(a => {
+    a.setAttribute('aria-disabled', !ok); a.style.opacity = ok ? 1 : .45;
+    a.onclick = e => { if (!ok) { e.preventDefault(); $('gmsg').textContent = t('gNeed'); return; } track('guest_send_' + a.dataset.c); };
+  });
+}
+function renderGuest() {
+  if (!host) return;
+  $('ownerTabs').hidden = true; $('vShow').hidden = true; $('vEdit').hidden = true; $('vGuest').hidden = false;
+  if (host.name && !host.loading && !host.missing) document.title = t('cardTitle', { n: host.name });
+  paintCard($('gcard'), host.loading ? { ...host, name: t('loading') } : host);
+  $('gH').textContent = host.loading || host.missing ? t('gHplain') : t('gH', { n: host.name || t('someone') });
+  const gs = $('gSave');
+  gs.hidden = !!(host.loading || host.missing);
+  gs.href = host.cid ? '/v/' + host.cid : '#';
+  gs.onclick = host.cid ? () => track('download') : e => { e.preventDefault(); saveV(host, $('gmsg')); };
+  $('gf').hidden = !!(host.missing);
+  $('g_cc').innerHTML = ccOptions($('g_cc').value || host.phones?.[0]?.cc || (lang === 'zh' ? '+852' : '+44'));
+  buildGuest();
+}
+function initGuest(h) {
+  host = h;
+  if (!guestBound) {
+    guestBound = true;
+    let g = {}; try { g = JSON.parse(localStorage.getItem(GKEY)) || {}; } catch (e) { }
+    ['name', 'email', 'org', 'title'].forEach(k => { if (g[k]) $('g_' + k).value = g[k]; });
+    if (g.tel) $('g_tel').value = g.tel;
+    if (g.cc) $('g_cc').innerHTML = ccOptions(g.cc);
+    $('gf').onsubmit = e => e.preventDefault();
+    $('gf').addEventListener('input', buildGuest);
+    $('gf').addEventListener('change', buildGuest);
+    $('gCta').onclick = () => track('guest_cta');
+  }
+  renderGuest();
 }
 
-$('ver').textContent=VERSION;
-const km=location.hash.match(/^#k=([A-Za-z0-9]{8})$/);
-if(km){
-  initGuest({name:'載入中…',cid:''});
-  api('/api/card?id='+km[1]).then(r=>initGuest({...r.card,cid:r.id}))
-    .catch(()=>{paintCard($('gcard'),{name:'找不到此名片'});$('gSave').hidden=true;$('gf').hidden=true;$('gH').textContent='留下你的聯絡資料';$('gmsg').textContent='連結可能已失效，請對方重新出示 QR 碼。'});
-}else{
-  const host=guestFromHash();
-  if(host)initGuest(host);else initOwner();
+/* ---------- i18n ---------- */
+function applyLang() {
+  document.documentElement.lang = t('htmlLang');
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-html]').forEach(el => el.innerHTML = t(el.dataset.i18nHtml));
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+  $('lnkPrivacy').href = t('privacyUrl'); $('lnkTerms').href = t('termsUrl');
+  $('langBtn').textContent = t('langBtn'); $('langBtn').lang = lang === 'zh' ? 'en' : 'zh-Hant';
+  document.title = t('title');
+  if (host) renderGuest();
+  else if (!$('vEdit').hidden && draft) { renderEditor(); armDel(delArmed); }
+  else renderOwner();
 }
+$('langBtn').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; try { localStorage.setItem(LKEY, lang); } catch (e) { } applyLang(); };
+
+/* ---------- start ---------- */
+$('ver').textContent = VERSION;
+const km = location.hash.match(/^#k=([A-Za-z0-9]{8})$/);
+if (km) {
+  host = { loading: true, phones: [] };
+  applyLang(); initGuest(host);
+  api('/api/card?id=' + km[1])
+    .then(r => initGuest({ ...r.card, cid: r.id }))
+    .catch(() => { initGuest({ name: t('notFound'), missing: true, phones: [] }); $('gmsg').textContent = t('notFoundMsg'); });
+} else {
+  const h = guestFromHash();
+  if (h) { host = h; applyLang(); initGuest(h); }
+  else { initOwner(); applyLang(); }
 }

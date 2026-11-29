@@ -1,6 +1,8 @@
-# Cardz 電子名片交換 · v1.2.0
+# Cardz 電子名片交換 · v1.3.0
 
 Live: https://cardz.billionstudio.app · © 2026 Billion Studio · info@billionstudio.app
+
+Features: up to 3 phone numbers with country codes, 4 card styles (Vermilion, Ink, Harbour, Minimal), Chinese/English UI.
 
 QR modes:
 - **直接儲存**: QR opens `/v/<id>` (.vcf with photo) → "Add contact". Needs internet on the other phone.
@@ -10,8 +12,10 @@ QR modes:
 ## Files
 | Path | Purpose |
 |---|---|
-| `index.html`, `app.js`, `site.css`, `qr.min.js` | Front end (static) |
-| `privacy.html`, `terms.html` | Privacy policy and terms of use |
+| `index.html`, `app.js`, `site.css`, `qr.min.js` | Front end (static, ES modules) |
+| `i18n.js` | UI strings: Traditional Chinese + British English, country codes |
+| `lib/card.js` | Card schema (phones, themes), validation, vCard – shared by browser and Functions |
+| `privacy.html`, `terms.html`, `privacy-en.html`, `terms-en.html` | Privacy policy and terms of use (中文 / English) |
 | `stats.html` | Usage dashboard (needs `STATS_KEY`) |
 | `functions/api/card.js` | GET / POST / DELETE card (KV) |
 | `functions/api/event.js` | Anonymous client-side event counter |
