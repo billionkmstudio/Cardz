@@ -1,4 +1,4 @@
-# Cardz 電子名片交換 · v1.7.0
+# Cardz 電子名片交換 · v1.7.1
 
 Live: https://cardz.billionstudio.app · © 2026 Billion Studio · info@billionstudio.app
 
@@ -21,7 +21,7 @@ QR modes:
 | `functions/api/event.js` | Anonymous client-side event counter |
 | `functions/api/stats.js` | Daily counters + total cards, protected by `STATS_KEY` |
 | `functions/v/[id].js` | Card as .vcf with photo |
-| `functions/api/report.js` | Abuse reports |
+| `functions/api/report.js` | Abuse reports (+ email alert via `lib/notify.js`) |
 | `lib/stats.js` | Shared counter helper (one KV key per day, no personal data) |
 | `_headers` | Security headers, noindex for API and stats |
 
@@ -30,6 +30,7 @@ QR modes:
 2. KV namespace (e.g. `cardz-cards`) bound to the project as **`CARDS`** (Settings → Bindings).
 3. Secret **`STATS_KEY`** (Settings → Variables and Secrets → Add, type Secret) – a random string of **at least 16 characters**; enter it on `/stats.html`.
 4. Web Analytics: project → Metrics → enable Web Analytics (cookieless page-view counts).
+4b. Report alerts (optional): secret **`RESEND_API_KEY`** (Resend API key with sending access to billionstudio.app). Optional variables `REPORT_TO` (default info@billionstudio.app) and `REPORT_FROM` (default `Cardz <alerts@billionstudio.app>`).
 5. Redeploy after changing bindings or secrets.
 
 Notes: KV free tier allows 1,000 writes/day; each saved card and each counted event is one write. Counter updates are best-effort (not atomic), which is fine for rough usage numbers.

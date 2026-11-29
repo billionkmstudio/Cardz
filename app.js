@@ -2,7 +2,7 @@
 import { T, COUNTRIES } from '/i18n.js';
 import { clean, vcard, e164, legacyPhone, THEMES, PHONE_TYPES, themeOf } from '/lib/card.js';
 
-const VERSION = '1.7.0';
+const VERSION = '1.7.1';
 const KEY = 'xcard.v1', GKEY = 'xcard.guest.v1', LKEY = 'cardz.lang';
 const TEXT = ['name', 'org', 'title', 'email', 'url', 'note'];
 const SAMPLES = {
