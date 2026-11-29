@@ -111,6 +111,20 @@
       <p class="sample" data-i18n="gNote"></p>
     </form>
     <a class="cta" href="/" id="gCta" data-i18n="cta"></a>
+    <div class="report">
+      <button type="button" class="replink" id="repOpen" data-i18n="report"></button>
+      <form id="repForm" hidden>
+        <fieldset class="fs">
+          <legend data-i18n="repTitle"></legend>
+          <div class="reasons" id="repReasons"></div>
+        </fieldset>
+        <label><span data-i18n="repDetails"></span><textarea id="repDetails" maxlength="500"></textarea></label>
+        <label><span data-i18n="repEmail"></span><input id="repEmail" type="email" inputmode="email" autocomplete="email" maxlength="120"></label>
+        <p class="sample" data-i18n="repNote"></p>
+        <div class="acts"><button class="btn" type="submit" id="repSend" data-i18n="repSend"></button><button class="btn alt" type="button" id="repCancel" data-i18n="repCancel"></button></div>
+      </form>
+      <div class="msg" id="repMsg" role="status"></div>
+    </div>
   </section>
 
   <footer>

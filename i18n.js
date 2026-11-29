@@ -54,6 +54,11 @@ export const T = {
     cta: '免費製作你自己的 Cardz 電子名片 →',
     mHello: '{h} 你好：', mIam: '我是 {n}。', mPhone: '電話', mEmail: '電郵', mCompany: '公司', mVia: '（經 Cardz 電子名片傳送）',
     mSubject: '聯絡資料 – {n}', mSep: '，',
+    report: '舉報此名片', repTitle: '舉報原因', r_fraud: '詐騙或冒充機構', r_illegal: '違法交易（例如毒品、色情服務、武器）', r_impersonation: '此名片冒充我本人',
+    r_image: '不當或侵犯私隱的相片', r_other: '其他', repDetails: '補充說明（選填）', repEmail: '你的電郵（選填，如希望收到回覆）',
+    repNote: '舉報內容只會用於審核此名片，最多保留 180 日。如有人正處於即時危險，請致電 999。', repSend: '提交舉報', repCancel: '取消',
+    repThanks: '已收到你的舉報，我們會盡快審核。如有人正處於即時危險，請致電 999。', repNeed: '請選擇舉報原因。',
+    repFail: '未能提交舉報，請稍後再試，或電郵 info@billionstudio.app。', repBusy: '提交次數過多，請稍後再試，或電郵 info@billionstudio.app。',
     rights: '版權所有。', privacy: '私隱政策', terms: '使用條款', privacyUrl: '/privacy.html', termsUrl: '/terms.html',
     cardTitle: '{n}｜Cardz 電子名片'
   },
@@ -102,6 +107,11 @@ export const T = {
     cta: 'Create your own free Cardz card →',
     mHello: 'Hi {h},', mIam: 'This is {n}.', mPhone: 'Phone', mEmail: 'Email', mCompany: 'Company', mVia: '(Sent via Cardz)',
     mSubject: 'My contact details – {n}', mSep: ', ',
+    report: 'Report this card', repTitle: 'Why are you reporting it?', r_fraud: 'Scam or impersonating an organisation', r_illegal: 'Illegal goods or services (e.g. drugs, sex services, weapons)', r_impersonation: 'This card impersonates me',
+    r_image: 'Inappropriate or privacy-violating photo', r_other: 'Something else', repDetails: 'More details (optional)', repEmail: 'Your email (optional, if you would like a reply)',
+    repNote: 'Reports are used only to review this card and are kept for up to 180 days. If someone is in immediate danger, call 999.', repSend: 'Send report', repCancel: 'Cancel',
+    repThanks: 'Thank you. We have received your report and will review it promptly. If someone is in immediate danger, call 999.', repNeed: 'Please choose a reason.',
+    repFail: 'Could not send the report. Please try again later, or email info@billionstudio.app.', repBusy: 'Too many reports in a short time. Please try again later, or email info@billionstudio.app.',
     rights: 'All rights reserved.', privacy: 'Privacy', terms: 'Terms', privacyUrl: '/privacy-en.html', termsUrl: '/terms-en.html',
     cardTitle: '{n} | Cardz'
   }

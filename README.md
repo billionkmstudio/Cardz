@@ -1,4 +1,4 @@
-# Cardz 電子名片交換 · v1.6.0
+# Cardz 電子名片交換 · v1.7.0
 
 Live: https://cardz.billionstudio.app · © 2026 Billion Studio · info@billionstudio.app
 
@@ -21,6 +21,7 @@ QR modes:
 | `functions/api/event.js` | Anonymous client-side event counter |
 | `functions/api/stats.js` | Daily counters + total cards, protected by `STATS_KEY` |
 | `functions/v/[id].js` | Card as .vcf with photo |
+| `functions/api/report.js` | Abuse reports |
 | `lib/stats.js` | Shared counter helper (one KV key per day, no personal data) |
 | `_headers` | Security headers, noindex for API and stats |
 
@@ -41,4 +42,7 @@ QR generation: [qrcode-generator](https://github.com/kazuhikoarase/qrcode-genera
 - Rate limits per IP via the edge cache (`lib/guard.js`): create 10/h, update 60/h, delete 20/h, reads 120/10 min, events 30/h, stats-key attempts 20/h.
 - Stats counters stop at 500 KV writes/day to leave quota for saving cards.
 - CSP, HSTS, frame denial and nosniff via `_headers`. All rendering escapes user content.
-- Owner tools on `/stats.html`: usage numbers and delete-card-by-link (for abuse reports or owners who lost their browser data).
+- "Report this card" on every shared card (`functions/api/report.js`): reason, optional details and email, kept up to 180 days, 5 reports/h per IP.
+- Owner tools on `/stats.html`: usage numbers, reports inbox (delete card / dismiss), delete-card-by-link.
+- `/.well-known/security.txt` for vulnerability reports.
+- Online Safety Act: illegal content risk assessment kept as a separate document (review yearly or on significant change).

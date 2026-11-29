@@ -2,7 +2,7 @@
 import { T, COUNTRIES } from '/i18n.js';
 import { clean, vcard, e164, legacyPhone, THEMES, PHONE_TYPES, themeOf } from '/lib/card.js';
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 const KEY = 'xcard.v1', GKEY = 'xcard.guest.v1', LKEY = 'cardz.lang';
 const TEXT = ['name', 'org', 'title', 'email', 'url', 'note'];
 const SAMPLES = {
@@ -350,6 +350,9 @@ function renderGuest() {
   gs.onclick = host.cid ? () => track('download') : e => { e.preventDefault(); saveV(host, $('gmsg')); };
   $('gf').hidden = !!(host.missing);
   $('g_cc').innerHTML = ccOptions($('g_cc').value || host.phones?.[0]?.cc || (lang === 'zh' ? '+852' : '+44'));
+  $('repOpen').parentElement.hidden = !host.cid;
+  const picked = document.querySelector('input[name=rep]:checked')?.value;
+  $('repReasons').innerHTML = ['fraud', 'illegal', 'impersonation', 'image', 'other'].map(r => `<label><input type="radio" name="rep" value="${r}"${r === picked ? ' checked' : ''}>${esc(t('r_' + r))}</label>`).join('');
   buildGuest();
 }
 function initGuest(h) {
@@ -364,6 +367,20 @@ function initGuest(h) {
     $('gf').addEventListener('input', buildGuest);
     $('gf').addEventListener('change', buildGuest);
     $('gCta').onclick = () => track('guest_cta');
+    $('repOpen').onclick = () => { $('repForm').hidden = false; $('repOpen').hidden = true; $('repMsg').textContent = ''; };
+    $('repCancel').onclick = () => { $('repForm').hidden = true; $('repOpen').hidden = false; };
+    $('repForm').onsubmit = async e => {
+      e.preventDefault();
+      const reason = document.querySelector('input[name=rep]:checked')?.value;
+      if (!reason) { $('repMsg').textContent = t('repNeed'); return; }
+      const btn = $('repSend'); btn.disabled = true;
+      try {
+        await api('/api/report', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id: host.cid, reason, details: $('repDetails').value, email: $('repEmail').value }) });
+        $('repForm').hidden = true; $('repMsg').textContent = t('repThanks');
+      } catch (err) { $('repMsg').textContent = t(err === 429 ? 'repBusy' : 'repFail'); }
+      btn.disabled = false;
+    };
   }
   renderGuest();
 }
