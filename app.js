@@ -1,8 +1,8 @@
 /* Cardz front end · © 2026 Billion Studio */
 import { T, COUNTRIES } from '/i18n.js';
-import { clean, vcard, e164, legacyPhone, THEMES, PHONE_TYPES } from '/lib/card.js';
+import { clean, vcard, e164, legacyPhone, THEMES, PHONE_TYPES, themeOf } from '/lib/card.js';
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const KEY = 'xcard.v1', GKEY = 'xcard.guest.v1', LKEY = 'cardz.lang';
 const TEXT = ['name', 'org', 'title', 'email', 'url', 'note'];
 const SAMPLES = {
@@ -37,16 +37,16 @@ function load() {
     const d = JSON.parse(localStorage.getItem(KEY));
     if (d && !d.sample && (d.name || d.tel || d.phones)) {
       if (!Array.isArray(d.phones)) { d.phones = legacyPhone(d.tel); delete d.tel; }
-      if (!THEMES.includes(d.theme)) d.theme = 'vermilion';
+      d.theme = themeOf(d.theme);
       return d;
     }
-    if (d && d.mode) return { sample: true, mode: d.mode, theme: 'vermilion' };
+    if (d && d.mode) return { sample: true, mode: d.mode, theme: 'business' };
   } catch (e) { }
-  return { sample: true, mode: 'direct', theme: 'vermilion' };
+  return { sample: true, mode: 'direct', theme: 'business' };
 }
 let data = load();
 function store() { try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch (e) { return false; } }
-const view = () => data.sample ? { ...SAMPLES[lang], theme: data.theme || 'vermilion', photo: '' } : data;
+const view = () => data.sample ? { ...SAMPLES[lang], theme: data.theme || 'business', photo: '' } : data;
 const cardOf = d => clean({ ...d });
 
 /* ---------- card rendering ---------- */
@@ -57,7 +57,17 @@ const ICON = {
   note: '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/>'
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
-const PATTERN = (() => { let c = ''; for (let r = 26; r < 340; r += 13) c += `<circle cx="240" cy="0" r="${r}"/>`; return `<svg class="pat" viewBox="0 0 240 150" preserveAspectRatio="xMaxYMin slice" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">${c}</svg>`; })();
+let decoSeq = 0;
+function deco(theme) {
+  const n = ++decoSeq;
+  if (theme === 'business') return { hd: `<div class="deco"><svg aria-hidden="true"><defs><pattern id="bp${n}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#fff" stroke-opacity=".05" stroke-width="3"/></pattern></defs><rect width="100%" height="100%" fill="url(#bp${n})"/><circle cx="96%" cy="-10%" r="110" fill="none" stroke="#c8a96a" stroke-opacity=".28"/><circle cx="96%" cy="-10%" r="80" fill="none" stroke="#c8a96a" stroke-opacity=".18"/></svg></div>`, card: '' };
+  if (theme === 'cyber') return { hd: '', card: `<div class="deco"><svg aria-hidden="true"><defs><pattern id="cg${n}" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="#22d3ee" stroke-opacity=".08"/></pattern><radialGradient id="ca${n}"><stop offset="0" stop-color="#22d3ee" stop-opacity=".35"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient><radialGradient id="cb${n}"><stop offset="0" stop-color="#a855f7" stop-opacity=".32"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#cg${n})"/><circle cx="92%" cy="6%" r="130" fill="url(#ca${n})"/><circle cx="4%" cy="100%" r="150" fill="url(#cb${n})"/></svg><svg class="trace" viewBox="0 0 160 70" aria-hidden="true" style="left:auto;right:10px;top:12px;width:150px;height:66px" fill="none" stroke="#22d3ee" stroke-opacity=".55" stroke-width="1.2"><path d="M160 10H118l-12 12H70"/><path d="M160 30h-30l-10 10H92"/><path d="M160 52h-20l-8-8h-22"/><circle cx="70" cy="22" r="2.5" fill="#22d3ee"/><circle cx="92" cy="40" r="2.5" fill="#a855f7" stroke="#a855f7"/><circle cx="110" cy="44" r="2.5" fill="#22d3ee"/></svg></div>` };
+  if (theme === 'art') return { hd: '', card: `<div class="deco"><svg viewBox="0 0 400 280" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><circle cx="372" cy="18" r="62" fill="#d9653b" opacity=".9"/><circle cx="402" cy="268" r="70" fill="#e7b04a"/><path d="M322 128c18-26 48-30 64-20-10 20-36 34-64 20z" fill="#8aa88f"/><path d="M322 128c20-6 40-12 64-20" stroke="#2b2420" stroke-width="1.1" fill="none"/><path d="M262 10c12-10 22 10 34 0s22 10 34 0" stroke="#2b2420" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="330" cy="214" r="5" fill="#2b2420"/><circle cx="300" cy="104" r="3" fill="#2b2420"/><circle cx="270" cy="250" r="9" fill="none" stroke="#c4502a" stroke-width="2"/></svg></div>` };
+  // family
+  const dots = [[8, 12, '#ff8fab', 5], [22, 6, '#ffc857', 4], [88, 10, '#7bdff2', 6], [95, 30, '#ff8fab', 3], [70, 4, '#b9fbc0', 5], [92, 70, '#ffc857', 5], [80, 90, '#7bdff2', 4], [60, 96, '#ff8fab', 3]];
+  const heart = (x, y, s, c) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 3C0-1 6-1 6 3c0-4 6-4 6 0 0 4-6 7-6 9C6 10 0 7 0 3z" fill="${c}"/>`;
+  return { hd: '', card: `<div class="deco"><svg viewBox="0 0 400 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${dots.map(([x, y, c, r]) => `<circle cx="${x * 4}" cy="${y * 2.8}" r="${r}" fill="${c}"/>`).join('')}${heart(338, 26, 1.6, '#ff6f91')}${heart(300, 228, 1.1, '#ffb3c6')}${heart(368, 160, 1, '#ff8fab')}<path d="M250 268c20-14 40 14 60 0s40 14 60 0" stroke="#ffb3c6" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>` };
+}
 const PHOTO_OK = p => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p || '');
 function initials(d) { const n = (d.name || '?').trim() || '?'; return esc(/^[\x00-\x7F]/.test(n) ? n.slice(0, 1).toUpperCase() : n.slice(0, 1)); }
 function phStyle(el, d) {
@@ -73,11 +83,11 @@ function paintCard(el, d) {
     d.url && [icon('web'), d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''), ''],
     d.note && [icon('note'), d.note, '']
   ].filter(Boolean);
-  el.className = 'card t-' + (THEMES.includes(d.theme) ? d.theme : 'vermilion');
-  el.innerHTML = `${PATTERN}<div class="hd"><div class="ph"></div><div class="who"><div class="nm">${esc(d.name || t('noName'))}</div>
+  const th = themeOf(d.theme), dc = deco(th);
+  el.className = 'card t-' + th;
+  el.innerHTML = `${dc.card}<div class="hd">${dc.hd}<div class="phw"><div class="ph"></div></div><div class="who"><div class="nm">${esc(d.name || t('noName'))}</div>
     ${d.title ? `<div class="ti">${esc(d.title)}</div>` : ''}${d.org ? `<div class="org">${esc(d.org)}</div>` : ''}</div></div>
-    ${rows.length ? `<div class="ct">${rows.map(r => `<div class="row">${r[0]}<span class="v">${esc(r[1])}</span><small>${esc(r[2])}</small></div>`).join('')}</div>` : ''}
-    <div class="seal" aria-hidden="true">${esc(t('seal'))}</div>`;
+    ${rows.length ? `<div class="ct">${rows.map(r => `<div class="row">${r[0]}<span class="v">${esc(r[1])}</span><small>${esc(r[2])}</small></div>`).join('')}</div>` : ''}`;
   phStyle(el.querySelector('.ph'), d);
 }
 
@@ -154,8 +164,8 @@ function renderOwner() {
 /* editor state */
 let draft = null;
 function startDraft() {
-  const d = data.sample ? { phones: [], theme: data.theme || 'vermilion', photo: '' } : data;
-  draft = { photo: d.photo || '', theme: d.theme || 'vermilion', phones: (d.phones || []).map(p => ({ ...p })) };
+  const d = data.sample ? { phones: [], theme: data.theme || 'business', photo: '' } : data;
+  draft = { photo: d.photo || '', theme: d.theme || 'business', phones: (d.phones || []).map(p => ({ ...p })) };
   if (!draft.phones.length) draft.phones.push({ cc: lang === 'zh' ? '+852' : '+44', num: '', type: 'mobile' });
   for (const k of TEXT) $(k).value = data.sample ? '' : (data[k] || '');
 }
@@ -167,9 +177,22 @@ function renderPhones() {
       <button type="button" class="x" data-rm="${i}" aria-label="${esc(t('rmPhone'))}">×</button></div>`).join('');
   $('addPhone').hidden = draft.phones.length >= 3;
 }
-function renderThemes() {
-  $('themes').innerHTML = THEMES.map(th => `<button type="button" data-th="${th}" aria-pressed="${draft.theme === th}"><i class="sw-${th}"></i>${esc(t('th_' + th))}</button>`).join('');
+function previewData() {
+  const s = SAMPLES[lang], nm = $('name').value.trim();
+  const phones = draft.phones.filter(p => String(p.num).replace(/\D/g, '').length >= 4).slice(0, 1).map(p => ({ ...p, num: nationalNum(p.cc, p.num) }));
+  return { name: nm || s.name, title: nm ? $('title').value.trim() : s.title, org: nm ? $('org').value.trim() : s.org,
+    phones: phones.length ? phones : (nm ? [] : s.phones.slice(0, 1)), email: nm ? $('email').value.trim() : s.email, photo: draft.photo };
 }
+function fitMinis() { document.querySelectorAll('.themes .mini').forEach(m => { const c = m.firstElementChild; if (c) c.style.zoom = m.clientWidth / 360; }); }
+function renderThemes() {
+  const pd = previewData();
+  $('themes').innerHTML = THEMES.map(th => `<button type="button" data-th="${th}" aria-pressed="${draft.theme === th}"><div class="mini"><div></div></div>${esc(t('th_' + th))}</button>`).join('');
+  $('themes').querySelectorAll('[data-th]').forEach(b => paintCard(b.querySelector('.mini > div'), { ...pd, theme: b.dataset.th }));
+  fitMinis();
+}
+let miniTimer;
+const refreshMinis = () => { clearTimeout(miniTimer); miniTimer = setTimeout(() => { if (draft && !$('vEdit').hidden) renderThemes(); }, 250); };
+addEventListener('resize', fitMinis);
 function renderEditor() { renderPhones(); renderThemes(); phStyle($('phPrev'), { name: $('name').value, photo: draft.photo }); }
 
 let delArmed = false;
@@ -206,6 +229,8 @@ function initOwner() {
   };
   $('themes').onclick = e => { const b = e.target.closest('[data-th]'); if (!b) return; draft.theme = b.dataset.th; renderThemes(); };
   $('name').oninput = () => { if (!draft.photo) phStyle($('phPrev'), { name: $('name').value }); };
+  $('f').addEventListener('input', refreshMinis);
+  $('f').addEventListener('change', refreshMinis);
 
   $('photo').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
@@ -213,12 +238,12 @@ function initOwner() {
     img.onload = () => {
       const S = 320, c = document.createElement('canvas'); c.width = c.height = S; const s = Math.min(img.width, img.height);
       c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, S, S);
-      draft.photo = c.toDataURL('image/jpeg', .82); phStyle($('phPrev'), draft); URL.revokeObjectURL(img.src);
+      draft.photo = c.toDataURL('image/jpeg', .82); phStyle($('phPrev'), draft); URL.revokeObjectURL(img.src); renderThemes();
     };
     img.onerror = () => { $('emsg').textContent = t('photoErr'); };
     img.src = URL.createObjectURL(f);
   };
-  $('rmPhoto').onclick = () => { draft.photo = ''; phStyle($('phPrev'), { name: $('name').value }); };
+  $('rmPhoto').onclick = () => { draft.photo = ''; phStyle($('phPrev'), { name: $('name').value }); renderThemes(); };
 
   $('f').onsubmit = async e => {
     e.preventDefault();
@@ -240,7 +265,7 @@ function initOwner() {
       catch (e) { if (e !== 404) { btn.disabled = false; armDel(false); $('emsg').textContent = t('delFail'); return; } }
     }
     try { localStorage.removeItem(KEY); } catch (e) { }
-    data = { sample: true, mode: 'direct', theme: 'vermilion' }; btn.disabled = false; tab(false);
+    data = { sample: true, mode: 'direct', theme: 'business' }; btn.disabled = false; tab(false);
     $('msg').textContent = t('deleted');
   };
   $('bSave').onclick = () => saveV(view(), $('msg'));

@@ -1,8 +1,8 @@
-# Cardz 電子名片交換 · v1.3.0
+# Cardz 電子名片交換 · v1.4.0
 
 Live: https://cardz.billionstudio.app · © 2026 Billion Studio · info@billionstudio.app
 
-Features: up to 3 phone numbers with country codes, 4 card styles (Vermilion, Ink, Harbour, Minimal), Chinese/English UI.
+Features: up to 3 phone numbers with country codes, 4 card styles (Business, Tech, Art, Friends & Family) with live previews, Chinese/English UI.
 
 QR modes:
 - **直接儲存**: QR opens `/v/<id>` (.vcf with photo) → "Add contact". Needs internet on the other phone.
