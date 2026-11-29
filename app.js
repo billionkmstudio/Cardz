@@ -2,7 +2,7 @@
 import { T, COUNTRIES } from '/i18n.js';
 import { clean, vcard, e164, legacyPhone, THEMES, PHONE_TYPES, themeOf } from '/lib/card.js';
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const KEY = 'xcard.v1', GKEY = 'xcard.guest.v1', LKEY = 'cardz.lang';
 const TEXT = ['name', 'org', 'title', 'email', 'url', 'note'];
 const SAMPLES = {
@@ -60,9 +60,9 @@ const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 let decoSeq = 0;
 function deco(theme) {
   const n = ++decoSeq;
-  if (theme === 'business') return { hd: `<div class="deco"><svg aria-hidden="true"><defs><pattern id="bp${n}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="#fff" stroke-opacity=".05" stroke-width="3"/></pattern></defs><rect width="100%" height="100%" fill="url(#bp${n})"/><circle cx="96%" cy="-10%" r="110" fill="none" stroke="#c8a96a" stroke-opacity=".28"/><circle cx="96%" cy="-10%" r="80" fill="none" stroke="#c8a96a" stroke-opacity=".18"/></svg></div>`, card: '' };
-  if (theme === 'cyber') return { hd: '', card: `<div class="deco"><svg aria-hidden="true"><defs><pattern id="cg${n}" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="#22d3ee" stroke-opacity=".08"/></pattern><radialGradient id="ca${n}"><stop offset="0" stop-color="#22d3ee" stop-opacity=".35"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient><radialGradient id="cb${n}"><stop offset="0" stop-color="#a855f7" stop-opacity=".32"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#cg${n})"/><circle cx="92%" cy="6%" r="130" fill="url(#ca${n})"/><circle cx="4%" cy="100%" r="150" fill="url(#cb${n})"/></svg><svg class="trace" viewBox="0 0 160 70" aria-hidden="true" style="left:auto;right:10px;top:12px;width:150px;height:66px" fill="none" stroke="#22d3ee" stroke-opacity=".55" stroke-width="1.2"><path d="M160 10H118l-12 12H70"/><path d="M160 30h-30l-10 10H92"/><path d="M160 52h-20l-8-8h-22"/><circle cx="70" cy="22" r="2.5" fill="#22d3ee"/><circle cx="92" cy="40" r="2.5" fill="#a855f7" stroke="#a855f7"/><circle cx="110" cy="44" r="2.5" fill="#22d3ee"/></svg></div>` };
-  if (theme === 'art') return { hd: '', card: `<div class="deco"><svg viewBox="0 0 400 280" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><circle cx="372" cy="18" r="62" fill="#d9653b" opacity=".9"/><circle cx="402" cy="268" r="70" fill="#e7b04a"/><path d="M322 128c18-26 48-30 64-20-10 20-36 34-64 20z" fill="#8aa88f"/><path d="M322 128c20-6 40-12 64-20" stroke="#2b2420" stroke-width="1.1" fill="none"/><path d="M262 10c12-10 22 10 34 0s22 10 34 0" stroke="#2b2420" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="330" cy="214" r="5" fill="#2b2420"/><circle cx="300" cy="104" r="3" fill="#2b2420"/><circle cx="270" cy="250" r="9" fill="none" stroke="#c4502a" stroke-width="2"/></svg></div>` };
+  if (theme === 'business') return { hd: '', card: '' };
+  if (theme === 'cyber') return { hd: '', card: `<div class="deco"><svg aria-hidden="true"><defs><pattern id="cd${n}" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#8b9bb4" fill-opacity=".18"/></pattern><radialGradient id="cg${n}"><stop offset="0" stop-color="#3b82f6" stop-opacity=".28"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#cd${n})"/><circle cx="90%" cy="0" r="160" fill="url(#cg${n})"/></svg></div>` };
+  if (theme === 'art') return { hd: '', card: `<div class="deco"><svg viewBox="0 0 400 280" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><circle cx="392" cy="6" r="96" fill="#f3d9cc" opacity=".75"/><circle cx="330" cy="-6" r="44" fill="#e9e1c9" opacity=".8"/><circle cx="420" cy="270" r="90" fill="#dfe8dc" opacity=".8"/><path d="M286 252c24-18 52-18 76 0" stroke="#d8c7b2" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>` };
   // family
   const dots = [[8, 12, '#ff8fab', 5], [22, 6, '#ffc857', 4], [88, 10, '#7bdff2', 6], [95, 30, '#ff8fab', 3], [70, 4, '#b9fbc0', 5], [92, 70, '#ffc857', 5], [80, 90, '#7bdff2', 4], [60, 96, '#ff8fab', 3]];
   const heart = (x, y, s, c) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 3C0-1 6-1 6 3c0-4 6-4 6 0 0 4-6 7-6 9C6 10 0 7 0 3z" fill="${c}"/>`;
@@ -74,20 +74,35 @@ function phStyle(el, d) {
   if (PHOTO_OK(d.photo)) { el.style.backgroundImage = `url("${d.photo}")`; el.textContent = ''; }
   else { el.style.backgroundImage = ''; el.innerHTML = initials(d); }
 }
+const LETTER = { mobile: 'M', work: 'T', home: 'H', other: 'P' };
+const CODEKEY = { mobile: 'mobile', work: 'work', home: 'home', other: 'phone' };
 function paintCard(el, d) {
+  const th = themeOf(d.theme), dc = deco(th);
   const phones = d.phones || [];
   const multiCc = new Set(phones.map(p => p.cc)).size > 1;
-  const rows = [
-    ...phones.map(p => [icon('phone'), fmtPhone(p), t('pt_' + p.type) + (multiCc && ccName(p.cc) ? ' · ' + ccName(p.cc) : '')]),
-    d.email && [icon('mail'), d.email, ''],
-    d.url && [icon('web'), d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''), ''],
-    d.note && [icon('note'), d.note, '']
+  const url = (d.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+  const items = [
+    ...phones.map(p => ({ k: 'phone', type: p.type, v: fmtPhone(p), cc: multiCc ? ccName(p.cc) : '' })),
+    d.email && { k: 'mail', v: d.email }, url && { k: 'web', v: url }, d.note && { k: 'note', v: d.note }
   ].filter(Boolean);
-  const th = themeOf(d.theme), dc = deco(th);
+  let rowsHtml;
+  if (th === 'business') {
+    const L = { mail: 'E', web: 'W', note: 'N' };
+    rowsHtml = items.map(it => `<div class="row"><b class="k">${it.k === 'phone' ? LETTER[it.type] || 'P' : L[it.k]}</b><span class="v">${esc(it.v)}</span><small>${esc(it.cc || '')}</small></div>`).join('');
+  } else if (th === 'cyber') {
+    const K = { mail: 'email', web: 'web', note: 'note' };
+    rowsHtml = items.map((it, i) => `<div class="row"><i class="ln">${i + 1}</i><span class="key">${it.k === 'phone' ? CODEKEY[it.type] || 'phone' : K[it.k]}</span><span class="v">"${esc(it.v)}"</span>${it.cc ? `<small>// ${esc(it.cc)}</small>` : '<small></small>'}</div>`).join('')
+      + `<div class="row cur"><i class="ln">${items.length + 1}</i><span class="caret"></span></div>`;
+  } else {
+    rowsHtml = items.map(it => `<div class="row">${icon(it.k)}<span class="v">${esc(it.v)}</span><small>${esc(it.k === 'phone' ? t('pt_' + it.type) + (it.cc ? ' · ' + it.cc : '') : '')}</small></div>`).join('');
+  }
+  const file = ((d.name || 'contact').trim().toLowerCase().replace(/[^\w㐀-鿿]+/g, '_').replace(/^_|_$/g, '') || 'contact') + '.vcf';
   el.className = 'card t-' + th;
-  el.innerHTML = `${dc.card}<div class="hd">${dc.hd}<div class="phw"><div class="ph"></div></div><div class="who"><div class="nm">${esc(d.name || t('noName'))}</div>
-    ${d.title ? `<div class="ti">${esc(d.title)}</div>` : ''}${d.org ? `<div class="org">${esc(d.org)}</div>` : ''}</div></div>
-    ${rows.length ? `<div class="ct">${rows.map(r => `<div class="row">${r[0]}<span class="v">${esc(r[1])}</span><small>${esc(r[2])}</small></div>`).join('')}</div>` : ''}`;
+  el.innerHTML = `${dc.card}${th === 'cyber' ? `<div class="bar"><i></i><i></i><i></i><span>${esc(file)}</span></div>` : ''}
+    ${th === 'business' && d.org ? `<div class="co">${esc(d.org)}</div>` : ''}
+    <div class="hd">${dc.hd}<div class="phw"><div class="ph"></div></div><div class="who"><div class="nm">${esc(d.name || t('noName'))}</div>
+    ${d.title ? `<div class="ti">${esc(d.title)}</div>` : ''}${d.org && th !== 'business' ? `<div class="org">${esc(d.org)}</div>` : ''}</div></div>
+    ${items.length || th === 'cyber' ? `<div class="ct">${rowsHtml}</div>` : ''}`;
   phStyle(el.querySelector('.ph'), d);
 }
 

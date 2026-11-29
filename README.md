@@ -1,4 +1,4 @@
-# Cardz 電子名片交換 · v1.4.0
+# Cardz 電子名片交換 · v1.5.0
 
 Live: https://cardz.billionstudio.app · © 2026 Billion Studio · info@billionstudio.app
 
