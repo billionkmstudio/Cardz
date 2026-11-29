@@ -4,6 +4,7 @@
 //   DELETE /api/card {id,token}       → delete
 import { bump } from '../../lib/stats.js';
 import { clean } from '../../lib/card.js';
+import { rateLimited, readJson, safeEqual, tooMany } from '../../lib/guard.js';
 
 const ID_RE = /^[A-Za-z0-9]{8}$/;
 
@@ -18,15 +19,11 @@ async function sha256(s) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return Array.from(new Uint8Array(d), x => x.toString(16).padStart(2, '0')).join('');
 }
-async function readBody(request) {
-  if ((+request.headers.get('content-length') || 0) > 200000) return null;
-  try { return await request.json(); } catch { return null; }
-}
-
 export async function onRequestGet({ request, env, waitUntil }) {
   if (!env.CARDS) return json({ error: 'kv_missing' }, 503);
   const id = new URL(request.url).searchParams.get('id') || '';
   if (!ID_RE.test(id)) return json({ error: 'bad_id' }, 400);
+  if (await rateLimited(request, 'read', 120, 600)) return tooMany();
   const rec = await env.CARDS.get('card:' + id, 'json');
   if (!rec) return json({ error: 'not_found' }, 404);
   waitUntil(bump(env, 'guest_view'));
@@ -35,7 +32,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
 
 export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.CARDS) return json({ error: 'kv_missing' }, 503);
-  const body = await readBody(request);
+  const body = await readJson(request);
   if (!body) return json({ error: 'bad_request' }, 400);
   const card = clean(body.card);
   if (!card.name && !card.phones.length && !card.email) return json({ error: 'empty' }, 400);
@@ -44,8 +41,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (id) {
     if (!ID_RE.test(id) || typeof token !== 'string') return json({ error: 'bad_id' }, 400);
     const rec = await env.CARDS.get('card:' + id, 'json');
-    if (!rec || rec.tokenHash !== await sha256(token)) return json({ error: 'forbidden' }, 403);
+    if (await rateLimited(request, 'update', 60, 3600)) return tooMany();
+    if (!rec || !safeEqual(rec.tokenHash, await sha256(token))) return json({ error: 'forbidden' }, 403);
   } else {
+    if (await rateLimited(request, 'create', 10, 3600)) return tooMany();
     do { id = randomId(8); } while (await env.CARDS.get('card:' + id));
     token = randomId(32); created = true;
   }
@@ -56,11 +55,12 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
 export async function onRequestDelete({ request, env, waitUntil }) {
   if (!env.CARDS) return json({ error: 'kv_missing' }, 503);
-  const body = await readBody(request);
+  if (await rateLimited(request, 'delete', 20, 3600)) return tooMany();
+  const body = await readJson(request, 2000);
   if (!body || !ID_RE.test(body.id || '') || typeof body.token !== 'string') return json({ error: 'bad_request' }, 400);
   const rec = await env.CARDS.get('card:' + body.id, 'json');
   if (!rec) return json({ error: 'not_found' }, 404);
-  if (rec.tokenHash !== await sha256(body.token)) return json({ error: 'forbidden' }, 403);
+  if (!safeEqual(rec.tokenHash, await sha256(body.token))) return json({ error: 'forbidden' }, 403);
   await env.CARDS.delete('card:' + body.id);
   waitUntil(bump(env, 'card_delete'));
   return json({ ok: true });

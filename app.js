@@ -2,7 +2,7 @@
 import { T, COUNTRIES } from '/i18n.js';
 import { clean, vcard, e164, legacyPhone, THEMES, PHONE_TYPES, themeOf } from '/lib/card.js';
 
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 const KEY = 'xcard.v1', GKEY = 'xcard.guest.v1', LKEY = 'cardz.lang';
 const TEXT = ['name', 'org', 'title', 'email', 'url', 'note'];
 const SAMPLES = {
@@ -68,7 +68,7 @@ function deco(theme) {
   const heart = (x, y, s, c) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 3C0-1 6-1 6 3c0-4 6-4 6 0 0 4-6 7-6 9C6 10 0 7 0 3z" fill="${c}"/>`;
   return { hd: '', card: `<div class="deco"><svg viewBox="0 0 400 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${dots.map(([x, y, c, r]) => `<circle cx="${x * 4}" cy="${y * 2.8}" r="${r}" fill="${c}"/>`).join('')}${heart(338, 26, 1.6, '#ff6f91')}${heart(300, 228, 1.1, '#ffb3c6')}${heart(368, 160, 1, '#ff8fab')}<path d="M250 268c20-14 40 14 60 0s40 14 60 0" stroke="#ffb3c6" stroke-width="3" fill="none" stroke-linecap="round"/></svg></div>` };
 }
-const PHOTO_OK = p => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p || '');
+const PHOTO_OK = p => /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(p || '');
 function initials(d) { const n = (d.name || '?').trim() || '?'; return esc(/^[\x00-\x7F]/.test(n) ? n.slice(0, 1).toUpperCase() : n.slice(0, 1)); }
 function phStyle(el, d) {
   if (PHOTO_OK(d.photo)) { el.style.backgroundImage = `url("${d.photo}")`; el.textContent = ''; }
@@ -154,7 +154,7 @@ async function publish() {
     const r = await api('/api/card', { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ id: data.cid || undefined, token: data.ctok || undefined, card: cardOf(data) }) });
     data.cid = r.id; data.ctok = r.token; store(); return 'ok';
-  } catch (e) { if (e === 403 && data.cid) { data.cid = ''; data.ctok = ''; return publish(); } return 'fail'; }
+  } catch (e) { if (e === 403 && data.cid) { data.cid = ''; data.ctok = ''; return publish(); } return e === 429 ? 'busy' : 'fail'; }
 }
 
 function renderOwner() {
@@ -263,6 +263,9 @@ function initOwner() {
   $('f').onsubmit = async e => {
     e.preventDefault();
     const v = {}; TEXT.forEach(k => v[k] = $(k).value.trim());
+    if (v.url && !/^https?:\/\//i.test(v.url)) v.url = 'https://' + v.url;
+    if (v.email && !clean({ email: v.email }).email) { $('emsg').textContent = t('badEmail'); return; }
+    if (v.url && !clean({ url: v.url }).url) { $('emsg').textContent = t('badUrl'); return; }
     v.phones = draft.phones.map(p => ({ cc: p.cc, num: nationalNum(p.cc, p.num), type: p.type })).filter(p => p.num.replace(/\D/g, '').length >= 4);
     if (!v.name || !(v.phones.length || v.email)) { $('emsg').textContent = t('needName'); return; }
     data = { ...(data.sample ? {} : data), ...v, theme: draft.theme, photo: draft.photo, mode: data.mode || 'direct', sample: false };
@@ -270,7 +273,7 @@ function initOwner() {
     const ok = store(), btn = $('saveBtn'); btn.disabled = true; btn.textContent = t('saving');
     const r = await publish(); btn.disabled = false; btn.textContent = t('save');
     tab(false);
-    $('msg').textContent = !ok ? t('cantStore') : r === 'ok' ? t('saved') : r === 'fail' ? t('syncFail') : t('savedLocal');
+    $('msg').textContent = !ok ? t('cantStore') : r === 'ok' ? t('saved') : r === 'fail' ? t('syncFail') : r === 'busy' ? t('rateLimited') : t('savedLocal');
   };
   $('delBtn').onclick = async () => {
     if (!delArmed) { armDel(true); return; }

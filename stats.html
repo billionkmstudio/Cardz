@@ -26,6 +26,15 @@
     <h2>每日明細（最近 90 日）</h2>
     <div class="scroll"><table id="tbl"></table></div>
     <p class="sample">「掃描」= 直接儲存模式開啟 .vcf，加上雙向交換模式開啟名片頁。網頁瀏覽量請參閱 Cloudflare Web Analytics。</p>
+    <p class="sample" id="capNote"></p>
+
+    <h2>刪除名片</h2>
+    <p class="sample">用於處理濫用舉報，或用戶清除了瀏覽器資料後要求刪除。請貼上名片連結（…/v/xxxxxxxx 或 …/#k=xxxxxxxx）或 8 位名片編號。</p>
+    <form id="delForm" style="max-width:420px;display:grid;gap:10px">
+      <input id="delId" placeholder="https://cardz.billionstudio.app/#k=…" autocomplete="off">
+      <button class="btn danger" type="submit" id="delGo">刪除此名片</button>
+      <div class="msg" id="delMsg" role="status"></div>
+    </form>
   </div>
 
   <footer>
@@ -33,35 +42,6 @@
     <p>Cardz · <a href="mailto:info@billionstudio.app">info@billionstudio.app</a></p>
   </footer>
 </div>
-<script>
-{
-const $=id=>document.getElementById(id);
-const COLS=[['card_create','新名片'],['card_update','更新'],['card_delete','刪除'],['vcf_open','開啟 .vcf'],['guest_view','開啟名片頁'],
-  ['guest_send_wa','回傳 WhatsApp'],['guest_send_sms','回傳短訊'],['guest_send_email','回傳電郵'],['share','分享'],['download','下載'],['guest_cta','製作名片連結']];
-const sum=(rows,k)=>rows.reduce((a,r)=>a+(+r[k]||0),0);
-try{$('key').value=localStorage.getItem('cardz.statskey')||''}catch(e){}
-async function load(){
-  const key=$('key').value.trim();if(!key)return;
-  $('msg').textContent='載入中…';
-  try{
-    const r=await fetch('/api/stats',{headers:{'x-stats-key':key}});
-    if(r.status===403){$('msg').textContent='密鑰不正確。';return}
-    if(!r.ok){$('msg').textContent='未能載入統計（'+r.status+'）。';return}
-    const d=await r.json();
-    try{localStorage.setItem('cardz.statskey',key)}catch(e){}
-    const last30=d.days.slice(-30);
-    const sends=k=>sum(k,'guest_send_wa')+sum(k,'guest_send_sms')+sum(k,'guest_send_email');
-    const k=[[d.cards,'現存名片'],[sum(last30,'card_create'),'30 日內新名片'],[sum(last30,'vcf_open')+sum(last30,'guest_view'),'30 日內掃描'],[sends(last30),'30 日內回傳聯絡']];
-    $('kpis').innerHTML=k.map(x=>`<div class="kpi"><b>${Number(x[0]).toLocaleString()}</b><span>${x[1]}</span></div>`).join('');
-    const rows=d.days.slice().reverse();
-    $('tbl').innerHTML='<tr><th>日期</th>'+COLS.map(c=>`<th>${c[1]}</th>`).join('')+'</tr>'+
-      (rows.length?rows.map(r=>`<tr><td>${String(r.day).replace(/[^\d-]/g,'')}</td>`+COLS.map(c=>`<td>${+r[c[0]]||0}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${COLS.length+1}">暫時未有數據。</td></tr>`);
-    $('msg').textContent='';$('out').hidden=false;
-  }catch(e){$('msg').textContent='未能連接伺服器。'}
-}
-$('login').onsubmit=e=>{e.preventDefault();load()};
-if($('key').value)load();
-}
-</script>
+<script src="/stats.js"></script>
 </body>
 </html>
